@@ -283,4 +283,7 @@
   .turunan-baris { grid-template-columns: minmax(0, 1fr); }
   .log-baris { grid-template-columns: 110px minmax(0, 1fr) 44px; }
   #asli, #recv, #msg { font-size: 20px; }
+  /* Tombol pilihan selebar layar dan boleh dua baris, supaya tidak meluber ke kanan di ponsel. */
+  .pilih-pers, .lensa-kontrol { display: flex; width: 100%; }
+  .pilih-pers button, .lensa-kontrol button { flex: 1 1 0; min-width: 0; white-space: normal; padding: 7px 10px; line-height: 1.3; }
 }
