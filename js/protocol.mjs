@@ -18,14 +18,39 @@ const unb64url = s => unb64(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slic
 export const fingerprint = async publicKey => sha256(publicKey);
 export const shortFp = fp => fp.slice(0, 16).replace(/(.{4})(?=.)/g, '$1 ');
 
+// NIK dan nama file disimpan terenkripsi (AES-GCM) di manifest v2. Kunci k (128 bit acak per dokumen)
+// hanya ada di fragmen tautan QR (#k=..., tidak pernah dikirim ke server) dan di bukti di dalam file.
+// Jadi arsip hanya menyimpan ciphertext, sedangkan pemegang dokumen atau QR bisa membacanya.
+export const kunciAcak = () => b64url(crypto.getRandomValues(new Uint8Array(16)));
+export const POLA_K = /^[A-Za-z0-9_-]{22}$/;
+const aes = (k, guna) => crypto.subtle.importKey('raw', unb64url(k), 'AES-GCM', false, [guna]);
+export async function tutup(teks, k) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(k, 'encrypt'), enc.encode(teks)));
+  const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12);
+  return 'e1:' + b64url(out);
+}
+// Teks biasa (manifest v1) dikembalikan apa adanya. Ciphertext tanpa kunci yang benar: null.
+export async function buka(nilai, k) {
+  if (!String(nilai).startsWith('e1:')) return nilai;
+  if (!k || !POLA_K.test(k)) return null;
+  try {
+    const isi = unb64url(nilai.slice(3));
+    return dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: isi.subarray(0, 12) }, await aes(k, 'decrypt'), isi.subarray(12)));
+  } catch { return null; }
+}
+export const POLA_NIK = /^\d{16}$/;
+
 // Urutan kunci tetap: inilah byte yang ditandatangani dan diverifikasi.
 export function canonical(m) {
-  if (!m || m.v !== 1 || m.alg !== ALGORITHM) throw Error('Format bukti tidak dikenal');
+  if (!m || (m.v !== 1 && m.v !== 2) || m.alg !== ALGORITHM) throw Error('Format bukti tidak dikenal');
+  const terenkripsi = s => typeof s === 'string' && /^e1:[A-Za-z0-9_-]+$/.test(s);
   const ok = /^[a-f0-9]{64}$/.test(m.sha256) && /^[a-f0-9]{64}$/.test(m.key) && Number.isSafeInteger(m.size) && m.size >= 0
-    && typeof m.name === 'string' && m.name.length <= 255 && typeof m.signer === 'string' && m.signer.length <= 120
+    && (m.v === 1 ? typeof m.name === 'string' && m.name.length <= 255 && typeof m.signer === 'string' && m.signer.length <= 120
+      : terenkripsi(m.name) && m.name.length <= 600 && terenkripsi(m.signer) && m.signer.length <= 120)
     && typeof m.at === 'string' && Number.isFinite(Date.parse(m.at));
   if (!ok || (m.profil !== undefined && !['docx-v1', 'pdf-v1'].includes(m.profil))) throw Error('Isi manifest tidak valid');
-  const isi = { v: 1, alg: ALGORITHM, name: m.name, size: m.size, sha256: m.sha256, signer: m.signer, at: m.at, key: m.key };
+  const isi = { v: m.v, alg: ALGORITHM, name: m.name, size: m.size, sha256: m.sha256, signer: m.signer, at: m.at, key: m.key };
   // Profil docx-v1: sha256 adalah hash isi paket DOCX (tanpa bagian bukti), bukan hash file mentah.
   if (m.profil) isi.profil = m.profil;
   return enc.encode(JSON.stringify(isi));
@@ -36,8 +61,17 @@ export async function signManifest(manifest, keys) {
   return { manifest, publicKey: b64(keys.publicKey), signature: b64(signature) };
 }
 
-export async function signFile(fileBytes, fileName, signer, keys) {
-  return signManifest({ v: 1, alg: ALGORITHM, name: fileName, size: fileBytes.length, sha256: await sha256(fileBytes), signer, at: new Date().toISOString(), key: await fingerprint(keys.publicKey) }, keys);
+// Manifest v2: nama file dan NIK dienkripsi dengan k. Dipakai juga oleh docx.mjs dan pdf.mjs.
+export async function manifestBaru({ nama, nik, k, size, sha, waktu, publicKey, profil }) {
+  const m = { v: 2, alg: ALGORITHM, name: await tutup(nama, k), size, sha256: sha, signer: await tutup(nik, k), at: waktu.toISOString(), key: await fingerprint(publicKey) };
+  if (profil) m.profil = profil;
+  return m;
+}
+
+// k ikut di bukti (bukan di manifest) supaya pemegang file bisa membaca NIK tanpa QR.
+export async function signFile(fileBytes, fileName, nik, keys, k) {
+  const m = await manifestBaru({ nama: fileName, nik, k, size: fileBytes.length, sha: await sha256(fileBytes), waktu: new Date(), publicKey: keys.publicKey });
+  return { ...await signManifest(m, keys), k };
 }
 
 // Token QR: manifest + σ tanpa kunci publik (412 KB tidak muat di QR).

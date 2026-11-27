@@ -32,7 +32,14 @@ function pasangTema(t) {
   document.querySelectorAll('.tema button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tema === t)));
 }
 
+// Segel bisa dipasang sebagai aplikasi (PWA) supaya muncul di menu Bagikan HP: lihat manifest.webmanifest dan sw.js.
+// Tautan manifest ada di <head> tiap halaman; di sini hanya mendaftarkan service worker.
+function pasangAplikasi() {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register(new URL('../sw.js', import.meta.url), { scope: new URL('../', import.meta.url).pathname }).catch(() => {});
+}
+
 export function pasangShell() {
+  pasangAplikasi();
   const kini = location.pathname.replace(/\/index\.html$/, '/');
   const tautan = ([rute, nama]) => {
     const { pathname } = new URL(rute, BERANDA);

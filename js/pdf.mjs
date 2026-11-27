@@ -5,7 +5,7 @@
 // pembaruan itu sebagai objek biasa, jadi berkas tetap terbuka normal. Menyunting PDF lalu
 // menyimpannya (menulis ulang atau menambah pembaruan) membuat verifikasi gagal.
 // Butuh PDFLib global (pdf-lib dari cdnjs).
-import { ALGORITHM, sha256, fingerprint, shortFp, signManifest, b64, unb64 } from './protocol.mjs';
+import { sha256, fingerprint, shortFp, signManifest, manifestBaru, b64, unb64 } from './protocol.mjs';
 
 const PENANDA = '\n%SEGEL-BUKTI-v1\n';
 const latin1 = new TextDecoder('latin1'), enc = new TextEncoder();
@@ -15,8 +15,10 @@ export const apakahPdf = (nama, bytes) => /\.pdf$/i.test(nama) || latin1.decode(
 // Teks untuk font standar PDF (WinAnsi): huruf di luar itu diganti agar tidak gagal.
 const aman = s => String(s).normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^\x20-\x7e]/g, '?');
 
-async function tambahLembar(bytes, penanda, waktu, fp, asalSitus) {
-  const { PDFDocument, StandardFonts, rgb } = PDFLib;
+// qr: { q: objek qrcode-generator, tautan }. QR hanya memuat ID arsip dan kunci dokumen (bukan σ),
+// jadi bisa digambar sebelum hash dihitung dan ikut terkunci oleh tanda tangan.
+async function tambahLembar(bytes, penanda, waktu, fp, asalSitus, qr) {
+  const { PDFDocument, StandardFonts, rgb, PDFName, PDFString } = PDFLib;
   let pdf;
   try { pdf = await PDFDocument.load(bytes); }
   catch { throw Error('PDF ini tidak bisa dibaca, mungkin terkunci kata sandi atau rusak.'); }
@@ -29,12 +31,21 @@ async function tambahLembar(bytes, penanda, waktu, fp, asalSitus) {
   hal.drawRectangle({ x, y: y + 22, width: width - 2 * x, height: 1.2, color: merah });
   tulis('Ditandatangani secara digital dengan Segel (UOV)', tebal, 15, merah);
   y -= 6;
-  tulis(`Penanda tangan: ${penanda}`);
+  tulis(`Penanda tangan: NIK ${penanda}`);
   tulis(`Waktu: ${waktu.toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })}`);
   tulis(`Sidik jari kunci: ${shortFp(fp)} ...`);
   y -= 8;
-  tulis(`Periksa keasliannya dengan membuka berkas ini di ${asalSitus}/verifikasi/.`, biasa, 9.5);
+  tulis(`Periksa keasliannya dengan ${qr ? 'memindai atau mengeklik QR ini, atau ' : ''}membuka berkas ini di ${asalSitus}/verifikasi/.`, biasa, 9.5);
   tulis('Mengubah lalu menyimpan ulang PDF ini membuat tanda tangan tidak berlaku.', biasa, 9.5);
+  if (qr) {
+    // Digambar sebagai kotak vektor (tanpa gambar), lalu diberi anotasi tautan supaya bisa diklik.
+    const n = qr.q.getModuleCount(), s = 128, sel = s / n, qx = x, qy = y - s - 8;
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.q.isDark(r, c))
+      hal.drawRectangle({ x: qx + c * sel, y: qy + (n - 1 - r) * sel, width: sel * 1.02, height: sel * 1.02, color: rgb(0, 0, 0) });
+    const tautan = pdf.context.register(pdf.context.obj({ Type: 'Annot', Subtype: 'Link', Rect: [qx, qy, qx + s, qy + s], Border: [0, 0, 0],
+      A: { Type: 'Action', S: 'URI', URI: PDFString.of(qr.tautan) } }));
+    hal.node.set(PDFName.of('Annots'), pdf.context.obj([tautan]));
+  }
   // Tanpa object stream supaya trailer dan xref klasik bisa dibaca untuk pembaruan inkremental.
   return pdf.save({ useObjectStreams: false });
 }
@@ -49,12 +60,13 @@ function trailer(dasar) {
   return { prev: +sx[1], size: +size[1], root: root[1] };
 }
 
-export async function tandatanganiPdf(bytes, nama, penanda, kunci, asalSitus) {
+// penanda: NIK. k: kunci acak dokumen untuk mengenkripsi NIK dan nama file di manifest.
+export async function tandatanganiPdf(bytes, nama, penanda, kunci, k, asalSitus, qr = null) {
   if (latin1.decode(bytes).includes(PENANDA.trim())) throw Error('PDF ini sudah disegel. Segel berkas aslinya, bukan hasilnya.');
   const fp = await fingerprint(kunci.publicKey), waktu = new Date();
-  const dasar = await tambahLembar(bytes, penanda, waktu, fp, asalSitus);
-  const manifest = { v: 1, alg: ALGORITHM, name: nama, size: dasar.length, sha256: await sha256(dasar), signer: penanda, at: waktu.toISOString(), key: fp, profil: 'pdf-v1' };
-  const bukti = await signManifest(manifest, kunci);
+  const dasar = await tambahLembar(bytes, penanda, waktu, fp, asalSitus, qr);
+  const manifest = await manifestBaru({ nama, nik: penanda, k, size: dasar.length, sha: await sha256(dasar), waktu, publicKey: kunci.publicKey, profil: 'pdf-v1' });
+  const bukti = { ...await signManifest(manifest, kunci), k };
 
   const { prev, size, root } = trailer(dasar);
   const isi = b64(enc.encode(JSON.stringify(bukti)));

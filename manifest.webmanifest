@@ -1,0 +1,27 @@
+{
+  "name": "Segel",
+  "short_name": "Segel",
+  "description": "Tanda tangani dan periksa dokumen dengan UOV.",
+  "lang": "id",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fafbfc",
+  "theme_color": "#fafbfc",
+  "icons": [
+    { "src": "ikon/segel-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "ikon/segel-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "ikon/segel-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "share_target": {
+    "action": "./verifikasi/terima",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [{ "name": "dok", "accept": ["application/pdf", ".pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", ".docx"] }]
+    }
+  },
+  "file_handlers": [
+    { "action": "./verifikasi/", "accept": { "application/pdf": [".pdf"], "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"] } }
+  ]
+}

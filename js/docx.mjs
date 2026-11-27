@@ -5,13 +5,13 @@
 // diurutkan menurut nama. Jadi DOCX bisa dibuka dan diperiksa tanpa file lain, dan menyunting
 // isinya di Word membuat verifikasi gagal.
 // Butuh JSZip global (dimuat dari cdnjs di halaman).
-import { ALGORITHM, sha256, fingerprint, shortFp, signManifest, b64, unb64 } from './protocol.mjs';
+import { sha256, fingerprint, shortFp, signManifest, manifestBaru, b64, unb64 } from './protocol.mjs';
 
 export const BAGIAN_BUKTI = 'customXml/segel-bukti.xml';
 // Gambar QR memuat σ, jadi baru bisa dibuat setelah menandatangani. Berkas gambarnya dikecualikan
 // dari hash isi (seperti bagian bukti); paragraf, relasi, dan tipe kontennya tetap ikut di-hash.
 export const GAMBAR_QR = 'word/media/segel-qr.gif';
-const RID_QR = 'rIdSegelQR', QR_EMU = 1371600; // 1,5 inci
+const RID_QR = 'rIdSegelQR', RID_URL = 'rIdSegelURL', QR_EMU = 1371600; // 1,5 inci
 const enc = new TextEncoder();
 const xml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]);
 
@@ -38,13 +38,15 @@ function sisipkanBlok(dokXml, blok) {
   return dokXml.slice(0, titik) + blok + dokXml.slice(titik);
 }
 
-function paragrafQR() {
+function paragrafQR(klik) {
   const pic = 'http://schemas.openxmlformats.org/drawingml/2006/picture';
-  return `<w:p><w:pPr><w:spacing w:before="120" w:after="40"/></w:pPr><w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${QR_EMU}" cy="${QR_EMU}"/><wp:docPr id="9701" name="QR verifikasi Segel"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="${pic}"><pic:pic xmlns:pic="${pic}"><pic:nvPicPr><pic:cNvPr id="9701" name="segel-qr.gif"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="${RID_QR}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${QR_EMU}" cy="${QR_EMU}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+  return `<w:p><w:pPr><w:spacing w:before="120" w:after="40"/></w:pPr><w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${QR_EMU}" cy="${QR_EMU}"/><wp:docPr id="9701" name="QR verifikasi Segel">${klik ? `<a:hlinkClick xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="${RID_URL}"/>` : ''}</wp:docPr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="${pic}"><pic:pic xmlns:pic="${pic}"><pic:nvPicPr><pic:cNvPr id="9701" name="segel-qr.gif"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="${RID_QR}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${QR_EMU}" cy="${QR_EMU}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
 }
 
 // buatQR(bukti) -> Uint8Array GIF. Jika tidak diberikan, DOCX disegel tanpa QR.
-export async function tandatanganiDocx(bytes, nama, penanda, kunci, asalSitus, buatQR = null) {
+// tautanKlik: tautan saat QR diklik di Word. Ikut di-hash, jadi tidak boleh bergantung pada σ.
+// penanda: NIK. k: kunci acak dokumen untuk mengenkripsi NIK dan nama file di manifest.
+export async function tandatanganiDocx(bytes, nama, penanda, kunci, k, asalSitus, buatQR = null, tautanKlik = null) {
   const zip = await JSZip.loadAsync(bytes);
   const dok = zip.file('word/document.xml');
   if (!dok) throw Error('Ini bukan dokumen Word yang lengkap (word/document.xml tidak ada).');
@@ -52,11 +54,11 @@ export async function tandatanganiDocx(bytes, nama, penanda, kunci, asalSitus, b
 
   const fp = await fingerprint(kunci.publicKey), waktu = new Date();
   const blok = paragraf('Ditandatangani secara digital dengan Segel (UOV)', { tebal: true, warna: '8F2A24', ukuran: 20, garis: true })
-    + paragraf(`Penanda tangan: ${penanda}`)
+    + paragraf(`Penanda tangan: NIK ${penanda}`)
     + paragraf(`Waktu: ${waktu.toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })}`)
     + paragraf(`Sidik jari kunci: ${shortFp(fp)} …`)
     + paragraf(`Periksa keasliannya dengan ${buatQR ? 'memindai QR ini atau ' : ''}membuka berkas ini di ${asalSitus}/verifikasi/. Mengubah isi dokumen membuat tanda tangan ini tidak berlaku.`, { warna: '8A7A75', ukuran: 16 })
-    + (buatQR ? paragrafQR() : '');
+    + (buatQR ? paragrafQR(!!tautanKlik) : '');
   zip.file('word/document.xml', sisipkanBlok(await dok.async('string'), blok));
 
   // Bagian bukti berekstensi .xml supaya tipe kontennya sudah dikenal Word.
@@ -70,13 +72,15 @@ export async function tandatanganiDocx(bytes, nama, penanda, kunci, asalSitus, b
     const rels = zip.file('word/_rels/document.xml.rels');
     if (!rels) throw Error('DOCX ini tidak punya word/_rels/document.xml.rels.');
     zip.file('word/_rels/document.xml.rels', (await rels.async('string')).replace('</Relationships>',
-      `<Relationship Id="${RID_QR}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/segel-qr.gif"/></Relationships>`));
+      `<Relationship Id="${RID_QR}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/segel-qr.gif"/>`
+      + (tautanKlik ? `<Relationship Id="${RID_URL}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${xml(tautanKlik)}" TargetMode="External"/>` : '')
+      + '</Relationships>'));
     const ct2 = zip.file('[Content_Types].xml'), isi2 = ct2 && await ct2.async('string');
     if (isi2 && !/Extension="gif"/i.test(isi2)) zip.file('[Content_Types].xml', isi2.replace(/(<Types[^>]*>)/, '$1<Default Extension="gif" ContentType="image/gif"/>'));
   }
 
-  const manifest = { v: 1, alg: ALGORITHM, name: nama, size: 0, sha256: await hashIsi(zip), signer: penanda, at: waktu.toISOString(), key: fp, profil: 'docx-v1' };
-  const bukti = await signManifest(manifest, kunci);
+  const manifest = await manifestBaru({ nama, nik: penanda, k, size: 0, sha: await hashIsi(zip), waktu, publicKey: kunci.publicKey, profil: 'docx-v1' });
+  const bukti = { ...await signManifest(manifest, kunci), k };
   if (buatQR) zip.file(GAMBAR_QR, buatQR(bukti));
   zip.file(BAGIAN_BUKTI, `<?xml version="1.0" encoding="UTF-8"?>\n<segel xmlns="urn:segel:bukti:v1">${b64(enc.encode(JSON.stringify(bukti)))}</segel>`);
   const hasil = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
