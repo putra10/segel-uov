@@ -44,24 +44,27 @@ Bagan ini sama bentuknya dengan bagan di laporan, disesuaikan dengan perilaku si
 
 ```mermaid
 flowchart TD
-    A([Buka situs]) --> B{Apa yang ingin dilakukan?}
+    A([Buka situs]) --> B{Apa yang ingin<br/>dilakukan?}
     B -->|Tanda tangani| D[Isi NIK]
-    B -->|Periksa| L{Apa yang diterima?}
+    B -->|Periksa| L{Apa yang<br/>diterima?}
 
     D --> F[Pilih dokumen]
-    F --> G["Klik Segel dokumen.<br/>Pasangan kunci UOV baru dibuat,<br/>dipakai sekali, lalu kunci privatnya dihapus"]
-    G --> H{Jenis dokumen}
-    H -->|DOCX, opsi QR aktif| I["Unduh DOCX bertanda tangan.<br/>QR + bukti UOV ada di dalam berkas,<br/>bukti otomatis disimpan ke arsip"]
-    H -->|PDF, opsi aktif| J["Unduh PDF bertanda tangan.<br/>Lembar tanda tangan + QR + bukti di dalam berkas,<br/>bukti otomatis disimpan ke arsip"]
-    H -->|Berkas lain, atau opsi dimatikan| K["Unduh paket tanda tangan (.json),<br/>bagikan bersama dokumen asli"]
-    K --> K2["Opsional: Simpan bukti ke arsip & buat QR"]
+    F --> G["Klik Segel dokumen.<br/>Pasangan kunci UOV baru<br/>dibuat, dipakai sekali,<br/>lalu kunci privatnya dihapus"]
+    G --> H{Jenis<br/>dokumen}
+    H -->|DOCX,<br/>opsi QR aktif| I["Unduh DOCX bertanda<br/>tangan. QR + bukti UOV<br/>ada di dalam berkas,<br/>bukti disimpan ke arsip"]
+    H -->|PDF,<br/>opsi aktif| J["Unduh PDF bertanda<br/>tangan. Lembar tanda<br/>tangan + QR + bukti di<br/>dalam berkas, bukti<br/>disimpan ke arsip"]
+    H -->|Berkas lain, atau<br/>opsi dimatikan| K["Unduh paket tanda<br/>tangan (.json), bagikan<br/>bersama dokumen asli"]
+    K --> K2["Opsional: Simpan bukti<br/>ke arsip dan buat QR"]
 
-    L -->|DOCX/PDF bertanda tangan dari Segel| M[Taruh berkasnya. Bukti di dalamnya dibaca otomatis]
-    L -->|Dokumen + paket .json| N["Buka Opsi lanjutan, impor paket,<br/>lalu taruh dokumen aslinya"]
-    L -->|QR atau ID arsip| R1["Pindai QR atau tempel tautan / ID arsip.<br/>Bukti dan kunci publik diambil dari arsip,<br/>kartu dokumen tampil dari manifest"]
-    R1 --> R2[Taruh salinan dokumen yang diterima]
-    M --> P["Lihat hasil: Sah atau Ditolak"]
+    L -->|DOCX/PDF<br/>dari Segel| M["Taruh berkasnya.<br/>Bukti di dalamnya<br/>dibaca otomatis"]
+    L -->|Dokumen +<br/>paket .json| N["Buka Opsi lanjutan,<br/>impor paket, lalu taruh<br/>dokumen aslinya"]
+    L -->|HP Android,<br/>Segel terpasang| S["Buka file, ketuk<br/>Bagikan, pilih Segel.<br/>File langsung diperiksa"]
+    L -->|QR atau<br/>ID arsip| R1["Pindai atau klik QR.<br/>Kunci publik diambil<br/>dari arsip, dicocokkan<br/>dengan sidik jarinya"]
+    R1 --> R3["Kartu SAH: NIK penanda<br/>tangan dan waktu<br/>(NIK dibuka dengan k dari QR)"]
+    R3 --> R2["Untuk memastikan salinan<br/>tidak berubah, taruh<br/>file yang dipegang"]
+    M --> P["Lihat hasil: Sah, atau<br/>Ditolak karena terdapat<br/>perubahan pada dokumen"]
     N --> P
+    S --> P
     R2 --> P
 ```
 
