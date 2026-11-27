@@ -3,32 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Verify · Segel</title>
+<title>Periksa · Segel</title>
 <script>try{var t=localStorage.getItem('segel-tema');if(t==='gelap'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('gelap')}catch(e){}</script>
 <meta name="description" content="Taruh dokumen yang Anda terima. Segel memeriksa apakah isinya masih utuh dan ditandatangani pemilik kunci.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Segel">
-<meta property="og:title" content="Verify · Segel">
+<meta property="og:title" content="Periksa · Segel">
 <meta property="og:description" content="Taruh dokumen yang Anda terima. Segel memeriksa apakah isinya masih utuh dan ditandatangani pemilik kunci.">
 <meta name="twitter:card" content="summary">
-<meta name="theme-color" content="#7a2620">
+<meta name="theme-color" content="#fafbfc">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/segel.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23a3302c'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23fff' stroke-width='2.4'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23a3302c'/%3E%3Ccircle cx='16' cy='16' r='4.3' fill='%23fff'/%3E%3Ccircle cx='16' cy='16' r='8.6' fill='none' stroke='%23fff' stroke-width='1.5' stroke-dasharray='2.1 1.7'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 </head>
-<body class="lak">
+<body>
 <main id="isi">
   <!-- Satu panggung: taruh dokumen yang diterima di blok merah ini. -->
   <section class="hero kerja" id="panggung">
     <div class="hero-latar" aria-hidden="true"></div>
     <div class="wadah kerja-isi">
       <div class="kerja-kiri">
-        <span class="alis">Verify</span>
-        <h1>Periksa dokumen <em>yang Anda terima.</em></h1>
+        <h1>Periksa dokumen yang Anda terima</h1>
+
+        <!-- Muncul saat halaman dibuka dari QR atau ID arsip: data dokumen dari bukti yang ditandatangani. -->
+        <div class="kartu-qr" id="kartu-qr" aria-live="polite" hidden>
+          <div class="dok-kartu">
+            <span class="ikon" id="qr-ikon"></span>
+            <div><b id="qr-nama"></b><span class="qr-oleh" id="qr-oleh"></span><span class="mono" id="qr-meta"></span></div>
+          </div>
+          <p class="kunci-status" id="qr-status"><i class="titik" aria-hidden="true"></i><span id="qr-status-teks"></span></p>
+        </div>
 
         <div id="dok">
           <label class="dok-kosong" for="berkas">
@@ -45,7 +53,7 @@
             <button type="button" id="lagi" hidden>Periksa dokumen lain</button>
           </span>
         </div>
-        <label class="garis-nama garis-kecil">atau tempel tautan QR atau ID arsip
+        <label class="garis-nama garis-kecil isian-tautan">atau tempel tautan QR atau ID arsip
           <input type="text" id="tautan" spellcheck="false" autocomplete="off" placeholder="Tautan QR atau ID arsip (k7Q2…)">
         </label>
 
@@ -100,6 +108,7 @@ const pesan = (t = '') => { $('pesan').textContent = t; };
 const KOSONG = `<label class="dok-kosong" for="berkas"><b>Taruh dokumen di sini</b><span>atau <u>pilih file</u>. PDF dan DOCX dari Segel sudah membawa buktinya sendiri.</span></label>`;
 
 function tampilDok() {
+  document.body.classList.add('ada-dok');
   $('dok').innerHTML = `<div class="dok-kartu">
     <span class="ikon">${esc(ekstensi(dok.name))}</span>
     <div><b>${esc(dok.name)}</b><span class="mono">${ukuran(dok.bytes.length)} · ${tertanam ? 'bukti tertanam ditemukan' : 'SHA-256 ' + dok.sha.slice(0, 16) + '…'}</span></div>
@@ -122,6 +131,11 @@ async function pakaiDok(nama, bytes) {
     else if (/\.pdf$/i.test(f.name) || new TextDecoder('latin1').decode(bytes.subarray(0, 5)) === '%PDF-') tertanam = await bacaPdf(bytes);
   } catch (err) { pesan(err.message); }
   if (tertanam) { bukti = tertanam.bukti; pk = unb64(bukti.publicKey); }
+  // Kartu QR hanya untuk bukti dari tautan; berkas dengan bukti lain menggantikannya.
+  if (tertanam && buktiKartu && !$('kartu-qr').hidden) {
+    if (tertanam.bukti.signature !== buktiKartu.signature) $('kartu-qr').hidden = true;
+    else kartuQR(); // bukti sama, dan berkas ini membawa kunci publiknya: perbarui status kartu
+  }
   else if (lama) { bukti = null; pk = null; } // bukti lama berasal dari berkas sebelumnya
   tampilDok();
   periksa();
@@ -143,7 +157,7 @@ async function pilihJson(f) {
     if (f.size > 2e6) throw Error('File ini terlalu besar untuk paket tanda tangan.');
     const j = JSON.parse(await f.text());
     if (j.manifest) return pilihBukti(f, j);
-    if (j.alg === ALGORITHM && j.publicKey) { pk = unb64(j.publicKey); return periksa(); }
+    if (j.alg === ALGORITHM && j.publicKey) { pk = unb64(j.publicKey); if (!$('kartu-qr').hidden) kartuQR(); return periksa(); }
     throw Error('File ini bukan paket tanda tangan atau kunci publik Segel.');
   } catch (err) { pesan(err.message); }
 }
@@ -155,6 +169,7 @@ async function pilihBukti(f, sudah = null) {
     if (!b.manifest || !b.signature) throw Error('Ini bukan paket tanda tangan Segel.');
     canonical(b.manifest);
     bukti = b; tertanam = null; arsip = null; if (b.publicKey) pk = unb64(b.publicKey);
+    $('kartu-qr').hidden = true;
     periksa();
   } catch (err) { pesan(err.message); }
 }
@@ -176,6 +191,7 @@ $('tautan').oninput = async () => {
     try {
       const a = await ambil(id);
       bukti = a.bukti; pk = a.publicKey; tertanam = null; arsip = { id };
+      kartuQR();
       return periksa();
     } catch (err) {
       idTerakhir = null;
@@ -183,19 +199,40 @@ $('tautan').oninput = async () => {
       pesan(err.message + ' Memakai tanda tangan dari QR.');
     }
   }
-  try { bukti = dariTautan(t); tertanam = null; arsip = null; periksa(); } catch (err) { pesan(err.message); }
+  try { bukti = dariTautan(t); tertanam = null; arsip = null; kartuQR(); periksa(); } catch (err) { pesan(err.message); }
 };
+
+// Kartu "Dokumen bertanda tangan" untuk QR: semua datanya sudah ada di manifest, jadi dokumen tidak perlu disimpan.
+// Tanda tangan diperiksa terhadap manifest saja; isi dokumen baru bisa dipastikan setelah salinannya ditaruh.
+let buktiKartu = null;
+async function kartuQR() {
+  const m = bukti.manifest, b = bukti, k = pk;
+  buktiKartu = b;
+  const tanggal = new Date(m.at).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
+  $('qr-ikon').textContent = ekstensi(m.name);
+  $('qr-nama').textContent = m.name;
+  $('qr-oleh').textContent = `Ditandatangani ${m.signer}, ${tanggal}`;
+  $('qr-meta').textContent = `${ukuran(m.size)} · UOV`;
+  const status = (kelas, teks) => { $('qr-status').className = 'kunci-status ' + kelas; $('qr-status-teks').textContent = teks; };
+  status('belum', k ? 'Memeriksa tanda tangan…' : 'Kunci publik belum dimuat, jadi tanda tangan belum bisa diperiksa');
+  $('kartu-qr').hidden = false;
+  if (!k) return;
+  const r = await check({ manifest: m, signature: b.signature, publicKey: k });
+  if (bukti !== b) return; // bukti sudah diganti sementara pemeriksaan berjalan
+  if (r.signatureValid) status('', 'Tanda tangan sah · ' + shortFp(r.fingerprint) + ' …');
+  else status('tolak', 'Tanda tangan tidak cocok dengan data dokumen ini');
+}
 
 $('berkas-kunci').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
     const j = JSON.parse(await f.text());
     if (j.alg !== ALGORITHM || !j.publicKey) throw Error('Ini bukan file kunci Segel.');
-    pk = unb64(j.publicKey); periksa();
+    pk = unb64(j.publicKey); if (!$('kartu-qr').hidden) kartuQR(); periksa();
   } catch (err) { pesan(err.message); }
 };
 $('tepercaya').oninput = () => periksa();
-$('lagi').onclick = () => { arsip = null; idTerakhir = null; dok = bukti = pk = tertanam = null; $('tautan').value = ''; $('dok').innerHTML = KOSONG; periksa(); };
+$('lagi').onclick = () => { arsip = null; idTerakhir = null; dok = bukti = pk = tertanam = null; $('tautan').value = ''; $('dok').innerHTML = KOSONG; $('kartu-qr').hidden = true; document.body.classList.remove('dari-qr', 'ada-dok'); periksa(); };
 
 function kartu(kelas, judul, rinci) {
   $('kartu-cap').innerHTML = cap(kelas === 'tolak' ? 'retak' : '');
@@ -247,7 +284,7 @@ async function periksa() {
     <ul class="cek-polos">
       ${baris(r.signatureValid, 'Tanda tangan UOV sah', r.signatureValid ? 'P(σ) = t' : r.keyMatches === false ? 'kunci lain' : 'P(σ) ≠ t')}
       ${baris(r.fileMatches, 'Isi dokumen utuh', r.fileMatches ? (profil ? 'bukti tertanam cocok' : 'SHA-256 sama') : 'isi berubah')}
-      ${baris(r.trusted, 'Kunci dikenal', r.trusted === null ? 'cocokkan sidik jari di bawah' : r.trusted ? 'sidik jari cocok' : 'sidik jari beda')}
+      ${baris(r.trusted, 'Kunci dikenal', r.trusted === null ? '<button type="button" class="buka-sidik">cocokkan sidik jari di Opsi lanjutan</button>' : r.trusted ? 'sidik jari cocok' : 'sidik jari beda')}
     </ul>
     <div><h4>Penanda tangan</h4><p>${esc(m.signer)} <span class="kecil">(klaim di bukti)</span></p></div>
     <div><h4>Waktu</h4><p>${esc(new Date(m.at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }))}</p></div>
@@ -262,9 +299,18 @@ $('u-qr').onclick = async () => {
 };
 
 
+// Petunjuk "Kunci dikenal": buka Opsi lanjutan dan taruh kursor di kolom sidik jari.
+$('rincian').addEventListener('click', e => {
+  if (!e.target.closest('.buka-sidik')) return;
+  $('laci').open = true;
+  $('tepercaya').focus({ preventScroll: true });
+  $('tepercaya').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+});
+
 awalRincian();
 // Dibuka dari QR: bukti ada di fragmen URL (tidak pernah dikirim ke server).
-if (/[#&](a|s)=/.test(location.hash)) { $('tautan').value = location.href; $('tautan').oninput(); }
+// Dibuka dari QR: mode ringkas, supaya kartu dokumen dan tempat menaruh salinan terlihat dalam satu layar ponsel.
+if (/[#&](a|s)=/.test(location.hash)) { document.body.classList.add('dari-qr'); $('tautan').value = location.href; $('tautan').oninput(); }
 </script>
 </body>
 </html>

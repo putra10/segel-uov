@@ -1,5 +1,4 @@
 // Kepala, kaki, dan tema yang sama di setiap halaman.
-import { teksturLak, guilloche } from './titik.mjs';
 
 // σ sebagai 160 batang: satu batang per elemen GF(16), tinggi = nilainya (0..15).
 export function batang(sig) {
@@ -12,7 +11,7 @@ export function batang(sig) {
 }
 export const NAMA = 'Segel';
 const BERANDA = new URL('../', import.meta.url);
-const TAUTAN = [['tandatangani/', 'Sign'], ['verifikasi/', 'Verify'], ['cara-kerja/', 'Cara kerja'], ['about/', 'About Us']];
+const TAUTAN = [['tandatangani/', 'Tanda tangani'], ['verifikasi/', 'Periksa'], ['cara-kerja/', 'Cara kerja'], ['about/', 'Tentang']];
 
 export const LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" style="fill:oklch(47% 0.165 22)"/><circle cx="16" cy="16" r="8.6" fill="none" style="stroke:#fff" stroke-width="1.5" stroke-dasharray="2.1 1.7"/><circle cx="16" cy="16" r="4.3" style="fill:#fff"/></svg>`;
 
@@ -42,80 +41,27 @@ export function pasangShell() {
   const semuaItem = [['', 'Beranda'], ...TAUTAN];
   const menu = TAUTAN.map(tautan).join('');
   const semua = semuaItem.map(tautan).join('');
-  const laciTautan = semuaItem.map(([rute, nama], i) => {
-    const { pathname } = new URL(rute, BERANDA);
-    const aktif = kini === pathname;
-    return `<a href="${pathname}"${aktif ? ' aria-current="page"' : ''}><span class="no">0${i + 1}</span><span class="label">${nama}</span><span class="panah" aria-hidden="true">${aktif ? '●' : '→'}</span></a>`;
-  }).join('');
   document.body.insertAdjacentHTML('afterbegin', `
     <header class="kepala"><div class="wadah">
-      <a href="${BERANDA.pathname}" class="logo" aria-label="${NAMA}, ke beranda">${LOGO}${NAMA}<span>UOV</span></a>
+      <a href="${BERANDA.pathname}" class="logo" aria-label="${NAMA}, ke beranda">${LOGO}${NAMA}</a>
       <nav class="menu" aria-label="Menu utama">${menu}</nav>
       <div class="tema" role="group" aria-label="Tema"><button data-tema="terang" aria-label="Tema terang">${ikonTerang}</button><button data-tema="gelap" aria-label="Tema gelap">${ikonGelap}</button></div>
       <button class="tombol-menu" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="laci-menu"><span></span><span></span></button>
     </div></header>
     <div class="laci-latar" aria-hidden="true"></div>
     <nav class="laci-menu" id="laci-menu" aria-label="Menu" inert><div class="wadah">
-      ${laciTautan}
-      <p class="laci-kaki">Pemodelan Matematika · Kelompok 3B</p>
+      ${semua}
     </div></nav>`);
   document.body.insertAdjacentHTML('beforeend', `
     <footer class="kaki"><div class="wadah">
-      <div class="kaki-atas">
-        <a class="merek" href="${BERANDA.pathname}" aria-label="Segel, ke beranda">${LOGO}${NAMA}<span>UOV</span></a>
-        <nav aria-label="Navigasi kaki halaman">${semua}</nav>
-      </div>
-      <div class="kaki-isi">
-        <p class="slogan">Tanda tangan yang retak<br><em>kalau isinya diubah.</em></p>
-        <div><h4>Proyek</h4><span class="judul-proyek">Autentikasi Suatu Tanda Tangan Digital</span><span>Pemodelan Matematika · Kelompok 3B</span><span>Dosen fasilitator: Muhammad Imran, Ph.D.</span><span>Departemen Matematika FMIPA UI</span><span>2026</span></div>
-      </div>
+      <p><b>Segel</b>, prototipe tanda tangan dokumen dengan UOV.<br>Tugas Pemodelan Matematika, Kelompok 3B, Departemen Matematika FMIPA UI, 2026. Dosen fasilitator: Muhammad Imran, Ph.D.</p>
+      <nav aria-label="Navigasi kaki halaman">${semua}</nav>
     </div></footer>`);
-  // Tekstur lak dan guilloché dipasang setelah bingkai pertama agar perpindahan halaman langsung tampil.
-  const beranda = document.body.classList.contains('beranda');
-  const perluTekstur = beranda || document.body.classList.contains('panduan') || !!document.querySelector('.hasil');
-  requestAnimationFrame(() => {
-    if (perluTekstur) teksturLak().then(u => document.documentElement.style.setProperty('--tekstur', `url("${u}")`));
-    if (!beranda) {
-      const p = location.pathname, varian = p.includes('/verifikasi') ? 'spirograf' : p.includes('/cara-kerja') ? 'lissajous' : p.includes('/about') ? 'mawar' : 'roset';
-      document.documentElement.style.setProperty('--guilloche', `url("${guilloche(varian)}")`);
-    }
-  });
 
   // Lewati ke konten.
   const utama = document.querySelector('main');
   if (utama) { utama.id ||= 'isi'; document.body.insertAdjacentHTML('afterbegin', '<a class="lompat" href="#isi">Lewati ke konten</a>'); }
 
-  const diam = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // Bagian di bawah layar naik dan memudar masuk sekali. Yang sudah terlihat saat dimuat tidak disembunyikan.
-  // Yang sudah dilewati (lompat lewat tautan, gulir cepat) ikut dimunculkan, jadi tak ada bagian yang tertinggal tersembunyi.
-  if (!diam) {
-    let tunggu = [...document.querySelectorAll('.judul-tengah, .rumus-besar, .cetak, .bagan, .tanya, .penutup .wadah, .langkah-demo')]
-      .filter(el => el.getBoundingClientRect().top > innerHeight * 0.9);
-    tunggu.forEach(el => el.classList.add('akan-muncul'));
-    let dijadwal = false;
-    const periksa = () => {
-      dijadwal = false;
-      tunggu = tunggu.filter(el => { const lewat = el.getBoundingClientRect().top < innerHeight * 0.9; if (lewat) el.classList.add('muncul'); return !lewat; });
-      if (!tunggu.length) removeEventListener('scroll', jadwalkan);
-    };
-    const jadwalkan = () => { if (!dijadwal) { dijadwal = true; requestAnimationFrame(periksa); } };
-    addEventListener('scroll', jadwalkan, { passive: true });
-  }
-
-  // Kalimat besar: tiap kata menyala saat melewati garis 65% tinggi layar. Kata di <em> diberi warna aksen.
-  const slogan = document.querySelector('.slogan-besar p');
-  if (slogan) {
-    const kata = [];
-    slogan.innerHTML = [...slogan.childNodes].map(n => {
-      const aksen = n.nodeName === 'EM';
-      return n.textContent.split(/(\s+)/).map(w => /^\s+$/.test(w) || !w ? w : `<span class="kata${aksen ? ' aksen' : ''}">${w}</span>`).join('');
-    }).join('');
-    kata.push(...slogan.querySelectorAll('.kata'));
-    let jadwal = false;
-    const nyalakan = () => { jadwal = false; const garis = innerHeight * 0.65; kata.forEach(k => k.classList.toggle('nyala', diam || k.getBoundingClientRect().top < garis)); };
-    addEventListener('scroll', () => { if (!jadwal) { jadwal = true; requestAnimationFrame(nyalakan); } }, { passive: true });
-    nyalakan();
-  }
   pasangTema(bacaTema() || (matchMedia('(prefers-color-scheme: dark)').matches ? 'gelap' : 'terang'));
   document.querySelectorAll('.tema button').forEach(b => b.onclick = () => { pasangTema(b.dataset.tema); simpanTema(b.dataset.tema); });
   const kepala = document.querySelector('.kepala'), cek = () => kepala.classList.toggle('bergulir', scrollY > 4);

@@ -11,113 +11,169 @@
 <meta property="og:title" content="Segel · Tanda tangan dokumen pascakuantum">
 <meta property="og:description" content="Segel menandatangani dan memeriksa dokumen dengan UOV, skema tanda tangan yang diyakini tahan terhadap komputer kuantum.">
 <meta name="twitter:card" content="summary">
-<meta name="theme-color" content="#7a2620">
+<meta name="theme-color" content="#fafbfc">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/segel.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23a3302c'/%3E%3Ccircle cx='16' cy='16' r='4.3' fill='%23fff'/%3E%3Ccircle cx='16' cy='16' r='8.6' fill='none' stroke='%23fff' stroke-width='1.5' stroke-dasharray='2.1 1.7'/%3E%3C/svg%3E">
 </head>
-<body class="beranda lak">
+<body class="beranda">
 <main>
   <section class="hero">
-    <div class="hero-latar" id="latar" aria-hidden="true"></div>
-    <div class="kartu-bukti" aria-hidden="true">
-      <span class="ikon-dok">PDF</span>
-      <div><b>SK_Beasiswa_2026.pdf</b><span id="kartu-status">Membuat kunci…</span></div>
-    </div>
-    <canvas class="hero-kanvas" id="kanvas" role="img" aria-label="Cap segel dari titik-titik. Ukuran tiap titik adalah satu elemen tanda tangan sigma."></canvas>
     <div class="wadah hero-isi">
       <div class="hero-teks">
-        <span class="alis">Tanda tangan dokumen pascakuantum</span>
-        <h1>Satu huruf berubah,<br><em>segelnya retak.</em></h1>
+        <h1>Satu huruf berubah, segelnya retak</h1>
         <p class="pengantar">Segel menandatangani dokumen dengan UOV, skema yang diyakini tahan terhadap komputer kuantum. Penerima memeriksanya dengan kunci publik penanda tangan.</p>
         <div class="coba">
-          <label for="surat">Isi dokumen · ubah untuk mencoba</label>
+          <label for="surat">Coba ubah isi dokumen ini</label>
           <div class="coba-baris">
             <input id="surat" value="Beasiswa a.n. Alice disetujui: Rp5.000.000" spellcheck="false" autocomplete="off">
             <button class="chip-status proses" id="status" type="button" disabled><span class="titik"></span><span id="status-judul">Membuat kunci</span></button>
           </div>
           <div class="coba-rinci" id="status-rinci" aria-live="polite"></div>
-          <a class="coba-tautan" id="ke-cara" href="cara-kerja/#eksperimen">Lihat perhitungan surat ini di Cara kerja →</a>
+          <a class="coba-tautan" id="ke-cara" href="cara-kerja/#eksperimen">Lihat perhitungan surat ini</a>
         </div>
         <div class="baris-tombol">
-          <a href="tandatangani/" class="tombol terang">Segel dokumen <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
-          <a href="verifikasi/" class="tombol garis-terang">Periksa dokumen <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+          <a href="tandatangani/" class="tombol terang">Segel dokumen</a>
+          <a href="verifikasi/" class="tombol">Periksa dokumen</a>
         </div>
       </div>
-      <div class="hero-kaki">
-        <dl class="hero-angka">
-          <div><dt>96 byte</dt><dd>tanda tangan</dd></div>
-          <div><dt>0,1 detik</dt><dd>untuk menyegel</dd></div>
-        </dl>
-        <p class="kanvas-ket">Cap ini digambar dari tanda tangan σ.
-Tiap titik adalah satu dari 160 angkanya.</p>
+      <div class="hero-cap">
+        <canvas class="hero-kanvas" id="kanvas" role="img" aria-label="Cap segel dari titik-titik. Ukuran tiap titik adalah satu elemen tanda tangan sigma."></canvas>
+        <p class="kanvas-ket">Cap ini digambar dari tanda tangan σ. Tiap titik adalah satu dari 160 angkanya.</p>
       </div>
     </div>
   </section>
 
   <section class="bagian">
     <div class="wadah">
-      <div class="judul-tengah">
-        <h2>Tanda tangan sebagai <em>solusi persamaan</em></h2>
+      <div class="judul-bagian">
+        <h2>Gagasannya sama dengan cap lilin</h2>
+        <p class="pengantar">Dulu surat penting ditutup dengan lilin lalu dicap. Siapa pun bisa melihat capnya, tetapi hanya pemilik cap yang bisa membuatnya, dan lilin yang dibuka paksa akan retak. Segel memakai gagasan yang sama, dengan persamaan sebagai capnya.</p>
+      </div>
+      <div class="museum">
+        <figure>
+          <img src="foto/cap-matriks.jpg" width="800" height="1000" loading="lazy" alt="Cap matriks dari gading berbentuk bundar dengan ukiran seorang abbas dan tulisan terbalik di tepinya.">
+          <figcaption><b>Cap, seperti kunci privat</b><p>Cap matriks gading, Jerman, sebelum 1152. Hanya pemiliknya yang bisa menekan gambar ini ke lilin. Di Segel, perannya dipegang F dan T yang dirahasiakan.</p></figcaption>
+        </figure>
+        <figure>
+          <img src="foto/cap-tera.jpg" width="800" height="1000" loading="lazy" alt="Segel lilin cokelat tua bergambar gerbang kota, tergantung pada pita perkamen.">
+          <figcaption><b>Tera di dokumen, seperti σ</b><p>Segel kota Middelburg, sekitar 1374. Siapa pun bisa mencocokkannya dengan cap kota. Di Segel, alat pencocoknya adalah kunci publik P.</p></figcaption>
+        </figure>
+        <figure>
+          <img src="foto/cap-retak.jpg" width="800" height="1000" loading="lazy" alt="Segel lilin merah bundar di atas kertas cokelat, dengan beberapa retakan yang membelah gambarnya.">
+          <figcaption><b>Lilin retak, seperti isi yang diubah</b><p>Segel serikat penjual buku Amsterdam. Retakan menandakan surat pernah dibuka. Di Segel, satu huruf yang berubah membuat P(σ) tidak lagi sama dengan hash dokumen.</p></figcaption>
+        </figure>
+      </div>
+      <p class="kredit">Foto: <a href="https://www.metmuseum.org/art/collection/search/464026" target="_blank" rel="noopener">Seal Matrix</a> dan <a href="https://www.metmuseum.org/art/collection/search/466076" target="_blank" rel="noopener">Seal Impression, Municipal Seal of Middelburg</a>, The Metropolitan Museum of Art, domain publik. <a href="https://www.rijksmuseum.nl/en/collection/object/Lakzegel-van-het-Amsterdamse-gilde-van-boekverkopers-boekdrukkers-en-kunstverkopers--c02cc88618662aef4750e10bea41f143" target="_blank" rel="noopener">Lakzegel van het Amsterdamse gilde van boekverkopers</a> (RP-P-2015-26-1803), Rijksmuseum, domain publik. Foto dipotong.</p>
+    </div>
+  </section>
+
+  <section class="bagian">
+    <div class="wadah">
+      <div class="judul-bagian">
+        <h2>Tanda tangan sebagai solusi persamaan</h2>
         <p class="pengantar">Algoritma Shor bisa memecahkan RSA dan ECC di komputer kuantum. UOV memakai sistem persamaan kuadratik multivariat, yang sampai sekarang belum diketahui punya algoritma kuantum yang cepat. UOV lolos ke putaran 3 seleksi tanda tangan NIST tahun 2026.</p>
       </div>
       <p class="rumus-besar" aria-label="P sama dengan F komposisi T">P = F <i>∘</i> T</p>
-      <div class="cetak" style="--kolom:4">
-        <div><span class="no">F · rahasia</span><h3>Peta oil dan vinegar</h3><p>Sistem kuadratik tanpa suku oil × oil. Setelah nilai vinegar dipilih, sistemnya menjadi linear.</p></div>
-        <div><span class="no">T · rahasia</span><h3>Pengacak linear</h3><p>Transformasi yang bisa dibalik. T mencampur variabel sehingga struktur F tidak terlihat.</p></div>
-        <div><span class="no">P · publik</span><h3>Yang dibagikan</h3><p>Semua orang memakai P untuk memeriksa tanda tangan. Mencari F dan T dari P diyakini sulit.</p></div>
-        <div class="inti"><span class="no">σ · tanda tangan</span><h3>Solusinya</h3><p>σ memenuhi P(σ) = t, dengan t = Hash(M). Hanya pemegang F dan T yang bisa menemukannya dengan cepat.</p></div>
-      </div>
-      <div class="tengah"><a href="cara-kerja/" class="tombol">Lihat perhitungannya dengan angka kecil <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></div>
-    </div>
-  </section>
-
-  <section class="slogan-besar" aria-label="Inti Segel">
-    <div class="wadah">
-      <p>Gambar tanda tangan bisa ditempel ke surat mana saja. <em>Segel hanya cocok dengan satu surat.</em></p>
+      <table class="lambang">
+        <thead><tr><th scope="col">Lambang</th><th scope="col">Sifat</th><th scope="col">Artinya</th></tr></thead>
+        <tbody>
+          <tr><td>F</td><td>rahasia</td><td><b>Peta oil dan vinegar.</b> Sistem kuadratik tanpa suku oil × oil. Setelah nilai vinegar dipilih, sistemnya menjadi linear.</td></tr>
+          <tr><td>T</td><td>rahasia</td><td><b>Pengacak linear.</b> Transformasi yang bisa dibalik. T mencampur variabel sehingga struktur F tidak terlihat.</td></tr>
+          <tr><td>P</td><td>publik</td><td><b>Yang dibagikan.</b> Semua orang memakai P untuk memeriksa tanda tangan. Mencari F dan T dari P diyakini sulit.</td></tr>
+          <tr class="fokus"><td>σ</td><td>tanda tangan</td><td><b>Solusinya.</b> σ memenuhi P(σ) = t, dengan t = Hash(M). Hanya pemegang F dan T yang bisa menemukannya dengan cepat.</td></tr>
+        </tbody>
+      </table>
+      <p class="tengah"><a href="cara-kerja/" class="tombol">Lihat perhitungannya dengan angka kecil</a></p>
     </div>
   </section>
 
   <section class="bagian">
     <div class="wadah">
-      <div class="judul-tengah">
-        <h2>Dari penanda tangan <em>ke penerima</em></h2>
-        <p class="pengantar">Penanda tangan menyegel dokumen di halaman Sign. Penerima memeriksanya di halaman Verify dengan kunci publik, tanpa perlu menghubungi penanda tangan.</p>
+      <div class="judul-bagian">
+        <h2>Dari penanda tangan ke penerima</h2>
+        <p class="pengantar">Gambar tanda tangan bisa ditempel ke surat mana saja, sedangkan segel hanya cocok dengan satu surat. Penanda tangan menyegel dokumen di halaman Tanda tangani. Penerima memeriksanya di halaman Periksa dengan kunci publik, tanpa perlu menghubungi penanda tangan.</p>
       </div>
-      <div class="bagan alur">
-        <p class="alur-peran">Penanda tangan</p>
-        <ol class="alur-baris">
-          <li class="alur-langkah"><span class="no">01</span><h3>Buat kunci</h3><code>KeyGen(λ) → (pk, sk)</code></li>
-          <li class="alur-langkah"><span class="no">02</span><h3>Hash dokumen</h3><code>t = Hash(manifest)</code></li>
-          <li class="alur-langkah inti"><svg class="cap-mini" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/><circle class="dalam" cx="16" cy="16" r="8.6"/><circle class="pusat" cx="16" cy="16" r="4.3"/></svg><span class="no">03</span><h3>Segel</h3><code>cari σ: P(σ) = t</code></li>
-          <li class="alur-langkah bukti">
-            <div class="slip"><svg class="cap-mini" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/><circle class="dalam" cx="16" cy="16" r="8.6"/><circle class="pusat" cx="16" cy="16" r="4.3"/></svg><div><h3>Bukti</h3><code>DOCX/PDF bertanda tangan, paket .json, atau QR</code></div></div>
-          </li>
-        </ol>
-
-        <p class="alur-kirim"><span>dikirim ke penerima ↓</span></p>
-
-        <p class="alur-peran">Penerima</p>
-        <ol class="alur-baris" start="4">
-          <li class="alur-langkah"><span class="no">04</span><h3>Terima</h3><code>dokumen M′ + bukti</code></li>
-          <li class="alur-langkah gerbang"><span class="no">05</span><h3>Tanda tangan sah?</h3><code>t′ = P(σ), cek t′ = t</code><p class="cabang"><span class="ya">ya →</span><span class="tidak">tidak ↓</span></p></li>
-          <li class="alur-langkah gerbang"><span class="no">06</span><h3>Isi masih utuh?</h3><code>SHA-256 sama</code><p class="cabang"><span class="ya">ya →</span><span class="tidak">tidak ↓</span></p></li>
-          <li class="alur-langkah sah"><svg class="no centang" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg><h3>Sah</h3><code>lalu cocokkan sidik jari kunci</code></li>
-          <li class="alur-tolak"><strong>Ditolak</strong><span>bukan dari pemilik kunci, atau isinya diubah</span></li>
-        </ol>
+      <div class="bagan-gulir bagan-lebar">
+          <svg viewBox="0 0 910 360" role="img" aria-labelledby="alur-title alur-desc" xmlns="http://www.w3.org/2000/svg">
+          <title id="alur-title">Alur tanda tangan dan pemeriksaan Segel</title>
+          <desc id="alur-desc">Penanda tangan membuat kunci, meng-hash dokumen, menyegel, lalu mengirim bukti. Penerima memeriksa tanda tangan dan keutuhan isi; dokumen sah hanya jika keduanya lolos, selain itu ditolak.</desc>
+          <defs><marker id="alur-panah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--samar)"/></marker></defs>
+          <text x="0" y="68" font-size="13" fill="var(--redup)">Penanda tangan</text><text x="0" y="234" font-size="13" fill="var(--redup)">Penerima</text>
+          <line x1="0" y1="128" x2="910" y2="128" stroke="var(--garis)" stroke-dasharray="4 4"/>
+          <line x1="300" y1="64" x2="338" y2="64" stroke="var(--samar)" stroke-width="1.2" fill="none" marker-end="url(#alur-panah)"/>
+          <line x1="500" y1="64" x2="538" y2="64" stroke="var(--samar)" stroke-width="1.2" fill="none" marker-end="url(#alur-panah)"/>
+          <line x1="700" y1="64" x2="738" y2="64" stroke="var(--samar)" stroke-width="1.2" fill="none" marker-end="url(#alur-panah)"/>
+          <line x1="300" y1="230" x2="338" y2="230" stroke="var(--samar)" stroke-width="1.2" fill="none" marker-end="url(#alur-panah)"/>
+          <line x1="500" y1="230" x2="538" y2="230" stroke="var(--samar)" stroke-width="1.2" fill="none" marker-end="url(#alur-panah)"/>
+          <line x1="700" y1="230" x2="738" y2="230" stroke="var(--samar)" stroke-width="1.2" fill="none" marker-end="url(#alur-panah)"/>
+          <path d="M820 96V156a8 8 0 0 1-8 8H228a8 8 0 0 0-8 8V196" stroke="var(--samar)" stroke-width="1.2" fill="none" marker-end="url(#alur-panah)"/>
+          <rect x="488" y="156" width="64" height="16" fill="var(--latar)"/><text x="520" y="168" font-size="11" font-weight="500" text-anchor="middle" fill="var(--redup)">dikirim</text>
+          <line x1="420" y1="262" x2="420" y2="298" stroke="var(--samar)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#alur-panah)"/>
+          <rect x="426" y="273" width="48" height="16" fill="var(--latar)"/><text x="432" y="285" font-size="11" font-weight="500" text-anchor="start" fill="var(--redup)">tidak</text>
+          <line x1="620" y1="262" x2="620" y2="298" stroke="var(--samar)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#alur-panah)"/>
+          <rect x="626" y="273" width="48" height="16" fill="var(--latar)"/><text x="632" y="285" font-size="11" font-weight="500" text-anchor="start" fill="var(--redup)">tidak</text>
+          <rect x="509" y="210" width="22" height="16" fill="var(--latar)"/><text x="520" y="222" font-size="11" font-weight="500" text-anchor="middle" fill="var(--redup)">ya</text>
+          <rect x="709" y="210" width="22" height="16" fill="var(--latar)"/><text x="720" y="222" font-size="11" font-weight="500" text-anchor="middle" fill="var(--redup)">ya</text>
+          <rect x="140" y="32" width="160" height="64" rx="12" fill="var(--permukaan)" stroke="var(--garis-kuat)" stroke-width="1"/><text x="154" y="59" font-size="15" font-weight="600" fill="var(--tinta)">Buat kunci</text><text x="154" y="79" font-size="12" fill="var(--redup)" style="font-family:var(--huruf-mono)">KeyGen → (pk, sk)</text>
+          <rect x="340" y="32" width="160" height="64" rx="12" fill="var(--permukaan)" stroke="var(--garis-kuat)" stroke-width="1"/><text x="354" y="59" font-size="15" font-weight="600" fill="var(--tinta)">Hash dokumen</text><text x="354" y="79" font-size="12" fill="var(--redup)" style="font-family:var(--huruf-mono)">t = Hash(manifest)</text>
+          <rect x="540" y="32" width="160" height="64" rx="12" fill="var(--aksen-lembut)" stroke="var(--aksen)" stroke-width="1.5"/><text x="554" y="59" font-size="15" font-weight="600" fill="var(--aksen)">Segel</text><text x="554" y="79" font-size="12" fill="var(--redup)" style="font-family:var(--huruf-mono)">cari σ: P(σ) = t</text>
+          <rect x="740" y="32" width="160" height="64" rx="12" fill="var(--permukaan)" stroke="var(--garis-kuat)" stroke-width="1"/><text x="754" y="59" font-size="15" font-weight="600" fill="var(--tinta)">Bukti</text><text x="754" y="79" font-size="12" fill="var(--redup)" style="font-family:var(--huruf-mono)">PDF/DOCX/.json</text>
+          <rect x="140" y="198" width="160" height="64" rx="12" fill="var(--permukaan)" stroke="var(--garis-kuat)" stroke-width="1"/><text x="154" y="225" font-size="15" font-weight="600" fill="var(--tinta)">Terima</text><text x="154" y="245" font-size="12" fill="var(--redup)" style="font-family:var(--huruf-mono)">dokumen + bukti</text>
+          <rect x="340" y="198" width="160" height="64" rx="12" fill="var(--permukaan)" stroke="var(--garis-kuat)" stroke-width="1"/><text x="354" y="225" font-size="15" font-weight="600" fill="var(--tinta)">Tanda tangan sah?</text><text x="354" y="245" font-size="12" fill="var(--redup)" style="font-family:var(--huruf-mono)">P(σ) = t ?</text>
+          <rect x="540" y="198" width="160" height="64" rx="12" fill="var(--permukaan)" stroke="var(--garis-kuat)" stroke-width="1"/><text x="554" y="225" font-size="15" font-weight="600" fill="var(--tinta)">Isi masih utuh?</text><text x="554" y="245" font-size="12" fill="var(--redup)" style="font-family:var(--huruf-mono)">SHA-256 sama ?</text>
+          <rect x="740" y="198" width="160" height="64" rx="12" fill="var(--permukaan)" stroke="var(--tinta)" stroke-width="1.5"/><text x="754" y="225" font-size="15" font-weight="600" fill="var(--tinta)">Sah</text><text x="754" y="245" font-size="12" fill="var(--redup)" style="font-family:var(--huruf-mono)">cek sidik jari</text>
+          <rect x="340" y="300" width="360" height="48" rx="12" fill="var(--latar)" stroke="var(--aksen)" stroke-width="1.2" stroke-dasharray="5 4"/>
+          <text x="354" y="329" font-size="15" font-weight="600" fill="var(--aksen)">Ditolak</text><text x="424" y="329" font-size="13" fill="var(--redup)">bukan pemilik kunci, atau isi diubah</text>
+          </svg>
+      </div>
+      <div class="bagan-ponsel">
+          <svg viewBox="0 0 340 730" role="img" aria-labelledby="alur-m-title alur-m-desc" xmlns="http://www.w3.org/2000/svg">
+          <title id="alur-m-title">Alur tanda tangan dan pemeriksaan Segel</title>
+          <desc id="alur-m-desc">Penanda tangan membuat kunci, meng-hash dokumen, menyegel, lalu mengirim bukti. Penerima memeriksa tanda tangan dan keutuhan isi; dokumen sah hanya jika keduanya lolos, selain itu ditolak.</desc>
+          <defs><marker id="alur-m-panah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--samar)"/></marker></defs>
+          <text x="0" y="14" font-size="13" fill="var(--redup)">Penanda tangan</text>
+          <line x1="0" y1="380" x2="340" y2="380" stroke="var(--garis)" stroke-dasharray="4 4"/>
+          <text x="0" y="404" font-size="13" fill="var(--redup)">Penerima</text>
+          <line x1="95" y1="84" x2="95" y2="110" stroke="var(--samar)" stroke-width="1.2" fill="none" marker-end="url(#alur-m-panah)"/>
+          <line x1="95" y1="168" x2="95" y2="194" stroke="var(--samar)" stroke-width="1.2" fill="none" marker-end="url(#alur-m-panah)"/>
+          <line x1="95" y1="252" x2="95" y2="278" stroke="var(--samar)" stroke-width="1.2" fill="none" marker-end="url(#alur-m-panah)"/>
+          <line x1="95" y1="470" x2="95" y2="496" stroke="var(--samar)" stroke-width="1.2" fill="none" marker-end="url(#alur-m-panah)"/>
+          <line x1="95" y1="554" x2="95" y2="580" stroke="var(--samar)" stroke-width="1.2" fill="none" marker-end="url(#alur-m-panah)"/>
+          <line x1="95" y1="638" x2="95" y2="664" stroke="var(--samar)" stroke-width="1.2" fill="none" marker-end="url(#alur-m-panah)"/>
+          <line x1="95" y1="336" x2="95" y2="412" stroke="var(--samar)" stroke-width="1.2" fill="none" marker-end="url(#alur-m-panah)"/>
+          <rect x="103" y="353" width="54" height="15" fill="var(--latar)"/><text x="107" y="364" font-size="12" font-weight="500" fill="var(--redup)">dikirim</text>
+          <rect x="103" y="561" width="21" height="15" fill="var(--latar)"/><text x="107" y="572" font-size="12" font-weight="500" fill="var(--redup)">ya</text>
+          <rect x="103" y="645" width="21" height="15" fill="var(--latar)"/><text x="107" y="656" font-size="12" font-weight="500" fill="var(--redup)">ya</text>
+          <line x1="190" y1="526" x2="228" y2="526" stroke="var(--samar)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#alur-m-panah)"/>
+          <rect x="193" y="507" width="41" height="15" fill="var(--latar)"/><text x="197" y="518" font-size="12" font-weight="500" fill="var(--redup)">tidak</text>
+          <line x1="190" y1="610" x2="228" y2="610" stroke="var(--samar)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#alur-m-panah)"/>
+          <rect x="193" y="591" width="41" height="15" fill="var(--latar)"/><text x="197" y="602" font-size="12" font-weight="500" fill="var(--redup)">tidak</text>
+          <rect x="0" y="28" width="190" height="56" rx="12" fill="var(--permukaan)" stroke="var(--garis-kuat)" stroke-width="1"/><text x="14" y="52" font-size="15" font-weight="600" fill="var(--tinta)">Buat kunci</text><text x="14" y="71" font-size="12" fill="var(--redup)" style="font-family:var(--huruf-mono)">KeyGen → (pk, sk)</text>
+          <rect x="0" y="112" width="190" height="56" rx="12" fill="var(--permukaan)" stroke="var(--garis-kuat)" stroke-width="1"/><text x="14" y="136" font-size="15" font-weight="600" fill="var(--tinta)">Hash dokumen</text><text x="14" y="155" font-size="12" fill="var(--redup)" style="font-family:var(--huruf-mono)">t = Hash(manifest)</text>
+          <rect x="0" y="196" width="190" height="56" rx="12" fill="var(--aksen-lembut)" stroke="var(--aksen)" stroke-width="1.5"/><text x="14" y="220" font-size="15" font-weight="600" fill="var(--aksen)">Segel</text><text x="14" y="239" font-size="12" fill="var(--redup)" style="font-family:var(--huruf-mono)">cari σ: P(σ) = t</text>
+          <rect x="0" y="280" width="190" height="56" rx="12" fill="var(--permukaan)" stroke="var(--garis-kuat)" stroke-width="1"/><text x="14" y="304" font-size="15" font-weight="600" fill="var(--tinta)">Bukti</text><text x="14" y="323" font-size="12" fill="var(--redup)" style="font-family:var(--huruf-mono)">PDF/DOCX/.json</text>
+          <rect x="0" y="414" width="190" height="56" rx="12" fill="var(--permukaan)" stroke="var(--garis-kuat)" stroke-width="1"/><text x="14" y="438" font-size="15" font-weight="600" fill="var(--tinta)">Terima</text><text x="14" y="457" font-size="12" fill="var(--redup)" style="font-family:var(--huruf-mono)">dokumen + bukti</text>
+          <rect x="0" y="498" width="190" height="56" rx="12" fill="var(--permukaan)" stroke="var(--garis-kuat)" stroke-width="1"/><text x="14" y="522" font-size="15" font-weight="600" fill="var(--tinta)">Tanda tangan sah?</text><text x="14" y="541" font-size="12" fill="var(--redup)" style="font-family:var(--huruf-mono)">P(σ) = t ?</text>
+          <rect x="0" y="582" width="190" height="56" rx="12" fill="var(--permukaan)" stroke="var(--garis-kuat)" stroke-width="1"/><text x="14" y="606" font-size="15" font-weight="600" fill="var(--tinta)">Isi masih utuh?</text><text x="14" y="625" font-size="12" fill="var(--redup)" style="font-family:var(--huruf-mono)">SHA-256 sama ?</text>
+          <rect x="0" y="666" width="190" height="56" rx="12" fill="var(--permukaan)" stroke="var(--tinta)" stroke-width="1.5"/><text x="14" y="690" font-size="15" font-weight="600" fill="var(--tinta)">Sah</text><text x="14" y="709" font-size="12" fill="var(--redup)" style="font-family:var(--huruf-mono)">cek sidik jari</text>
+          <rect x="230" y="498" width="110" height="140" rx="12" fill="var(--latar)" stroke="var(--aksen)" stroke-width="1.2" stroke-dasharray="5 4"/>
+          <text x="242" y="526" font-size="15" font-weight="600" fill="var(--aksen)">Ditolak</text>
+          <text x="242" y="550" font-size="12" fill="var(--redup)">bukan pemilik</text>
+          <text x="242" y="566" font-size="12" fill="var(--redup)">kunci, atau isi</text>
+          <text x="242" y="582" font-size="12" fill="var(--redup)">diubah</text>
+          </svg>
       </div>
     </div>
   </section>
 
   <section class="bagian" id="tanya">
     <div class="wadah">
-      <div class="judul-tengah">
-        <h2>Yang sering <em>ditanyakan</em></h2>
-      </div>
+      <div class="judul-bagian"><h2>Yang sering ditanyakan</h2></div>
       <div class="tanya">
         <details><summary>Kenapa tidak memakai RSA atau ECC saja?</summary><p>Keduanya bisa dipecahkan algoritma Shor jika komputer kuantum berskala besar tersedia. Dokumen seperti ijazah perlu bisa diperiksa puluhan tahun, jadi Segel memakai UOV, yang bertumpu pada sistem persamaan kuadratik multivariat.</p></details>
-        <details><summary>Apa yang sebenarnya ditandatangani?</summary><p>Sidik jari SHA-256 dokumen, nama penanda tangan, dan waktunya. Ketiganya disusun menjadi manifest, lalu σ dicari supaya P(σ) = Hash(manifest).</p></details>
+        <details><summary>Apa yang sebenarnya ditandatangani?</summary><p>Sidik jari SHA-256 dokumen, nama penanda tangan, dan waktunya. Ketiganya disusun menjadi manifest, lalu σ dicari supaya P(σ) = Hash(manifest). Karena nama dan waktu ikut di-hash, keduanya tidak bisa diganti tanpa ketahuan, termasuk lewat QR palsu: satu huruf nama yang berubah membuat P(σ) tidak lagi sama dengan hash manifest.</p></details>
         <details><summary>Apa bedanya dengan gambar tanda tangan di PDF?</summary><p>Gambar tanda tangan sama untuk semua dokumen, jadi bisa disalin ke surat lain. σ dari Segel adalah solusi persamaan untuk hash satu dokumen. Ubah satu byte, dan P(σ) tidak lagi sama dengan hash dokumen itu.</p></details>
         <details><summary>Bagaimana penerima tahu kunci publik itu milik penanda tangan?</summary><p>Matematika hanya membuktikan bahwa dokumen ditandatangani oleh pemegang kunci privat. Nama penanda tangan di bukti hanyalah klaim. Penerima perlu mencocokkan sidik jari kunci publik dengan sumber yang ia percaya, misalnya situs resmi instansi penanda tangan, bukan dengan dokumen yang sedang diperiksa.</p></details>
         <details><summary>Apa yang terjadi kalau kunci privat bocor?</summary><p>Siapa pun yang memegangnya bisa menandatangani atas nama Anda. Buat kunci baru dan umumkan sidik jarinya. Prototipe ini belum punya daftar pencabutan kunci.</p></details>
@@ -129,16 +185,6 @@ Tiap titik adalah satu dari 160 angkanya.</p>
     </div>
   </section>
 
-  <section class="penutup">
-    <div class="wadah">
-      <h2>Segel dokumen <em>pertama Anda.</em></h2>
-      <p class="pengantar">Tulis nama, pilih dokumen, lalu bagikan dokumen bertanda tangan, atau dokumen asli bersama paket tanda tangannya (.json).</p>
-      <div class="baris-tombol">
-        <a href="tandatangani/" class="tombol utama besar">Mulai menyegel</a>
-        <a href="verifikasi/" class="tombol besar">Periksa dokumen</a>
-      </div>
-    </div>
-  </section>
 </main>
 
 <script type="module">
@@ -160,7 +206,6 @@ function keadaan(k, judul, rinci = '') {
   $('status').disabled = k !== 'retak';
   $('status-judul').textContent = judul;
   $('status-rinci').textContent = rinci;
-  $('kartu-status').textContent = k === 'retak' ? 'Segel retak · isi berubah' : 'Menyegel…';
   segel.atur(null, k);
 }
 async function segelkan() {
@@ -170,8 +215,7 @@ async function segelkan() {
   segel.atur(sig, 'utuh');
   $('status').className = 'chip-status utuh'; $('status').disabled = true;
   $('status-judul').textContent = 'Tersegel';
-  $('status-rinci').textContent = `P(σ) = t · σ ditemukan dalam ${r.ms} ms`;
-  $('kartu-status').textContent = `Tersegel · σ 96 byte · ${r.ms} ms`;
+  $('status-rinci').textContent = `P(σ) = t · σ 96 byte, ditemukan dalam ${r.ms} ms`;
 }
 let jeda;
 $('surat').oninput = () => {
@@ -180,7 +224,7 @@ $('surat').oninput = () => {
   jeda = setTimeout(async () => {
     const ini = ++giliran, r = await rpc('verify', { text: $('surat').value, sig });
     if (ini !== giliran) return;
-    if (r.res) { $('status').className = 'chip-status utuh'; $('status').disabled = true; $('status-judul').textContent = 'Tersegel'; $('status-rinci').textContent = 'P(σ) = t · isi sama dengan yang disegel'; $('kartu-status').textContent = 'Tersegel · isi utuh'; segel.atur(null, 'utuh-tenang'); }
+    if (r.res) { $('status').className = 'chip-status utuh'; $('status').disabled = true; $('status-judul').textContent = 'Tersegel'; $('status-rinci').textContent = 'P(σ) = t · isi sama dengan yang disegel'; segel.atur(null, 'utuh-tenang'); }
     else keadaan('retak', 'Segel ulang', 'P(σ) ≠ Hash(M) · isinya berubah, jadi tanda tangan lama tidak berlaku');
   }, 200);
 };

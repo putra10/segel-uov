@@ -1,82 +1,3 @@
-// Tekstur lak: butir halus + goresan tegak, dibuat sekali di kanvas lalu dipakai sebagai latar.
-// (Gambar SVG feTurbulence sebagai latar CSS meninggalkan tepi persegi di Chrome, jadi dibuat di sini.)
-// Latar guilloché untuk halaman selain beranda: pola garis kertas berharga (uang, sertifikat).
-// Tiap halaman memakai keluarga kurva parametrik sendiri, digambar sebagai SVG garis tipis:
-//   roset      (Sign)          cincin r(θ) = R + a·sin(mθ + kφ) dengan fase bergeser, plus pita gelombang
-//   spirograf  (Verify)        hipotrokoid x = (R−r)cos t + d·cos((R−r)t/r), y = (R−r)sin t − d·sin((R−r)t/r)
-//   lissajous  (Cara kerja)    x = A·sin(3t + δ), y = B·sin(2t) dengan δ bergeser
-//   mawar      (About Us)      kurva mawar r = R·cos(5θ), berlapis dan diputar
-export function guilloche(varian = 'roset') {
-  const W = 1600, H = 1000, f = n => n.toFixed(1), jalur = [], [cx, cy] = [1150, 470];
-  const kurva = (n, titik, tutup = false) => {
-    let d = '';
-    for (let i = 0; i <= n; i++) { const [x, y] = titik(i / n); d += (i ? 'L' : 'M') + f(x) + ' ' + f(y); }
-    jalur.push(d + (tutup ? 'Z' : ''));
-  };
-  if (varian === 'spirograf') {
-    // R/r = 8/3: (R−r)/r = 5/3, kurva tertutup setelah t = 3·2π.
-    const R = 320, r = 120;
-    for (let k = 0; k < 12; k++) {
-      const dd = 70 + k * 12, putar = k * 0.05;
-      kurva(360, u => {
-        const t = u * Math.PI * 6, x = (R - r) * Math.cos(t) + dd * Math.cos(((R - r) / r) * t), y = (R - r) * Math.sin(t) - dd * Math.sin(((R - r) / r) * t);
-        return [cx + x * Math.cos(putar) - y * Math.sin(putar), cy + x * Math.sin(putar) + y * Math.cos(putar)];
-      }, true);
-    }
-  } else if (varian === 'mawar') {
-    for (let k = 0; k < 18; k++) {
-      const R = 420 - k * 9, putar = k * 0.035;
-      kurva(240, u => { const th = u * Math.PI, r = R * Math.cos(5 * th); return [cx + r * Math.cos(th + putar), cy + r * Math.sin(th + putar)]; }, true);
-    }
-  } else if (varian === 'lissajous') {
-    for (let k = 0; k < 16; k++) {
-      const delta = k * 0.09, A = 430 - k * 6, B = 330 - k * 5;
-      kurva(180, u => { const t = u * Math.PI * 2; return [cx + A * Math.sin(3 * t + delta), cy + B * Math.sin(2 * t)]; }, true);
-    }
-  } else {
-    for (let k = 0; k < 26; k++) {
-      const R = 130 + k * 11, a = 14 + (k % 3) * 4, fase = k * 0.42;
-      kurva(240, u => { const th = u * Math.PI * 2, rr = R + a * Math.sin(24 * th + fase); return [cx + rr * Math.cos(th), cy + rr * Math.sin(th)]; }, true);
-    }
-    for (const arah of [1, -1]) for (let k = 0; k < 9; k++)
-      kurva(80, u => { const x = u * W; return [x, 880 + k * 7 + arah * 26 * Math.sin(x / 70 + k * 0.5)]; });
-  }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice"><g fill="none" stroke="#f6e7d2" stroke-opacity="${varian === 'spirograf' ? '.09' : '.13'}" stroke-width=".9">${jalur.map(d => `<path d="${d}"/>`).join('')}</g></svg>`;
-  if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && URL.createObjectURL) {
-    return URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-  }
-  return 'data:image/svg+xml,' + encodeURIComponent(svg);
-}
-
-export function teksturLak(ukuran = 256) {
-  const k = document.createElement('canvas'); k.width = k.height = ukuran;
-  // willReadFrequently menjaga kanvas di RAM CPU sehingga tidak memicu GPU readback stall di ponsel.
-  const c = k.getContext('2d', { willReadFrequently: true });
-  for (let i = 0; i < 90; i++) {
-    const x = Math.random() * ukuran, w = 1 + Math.random() * 8, a = 0.03 + Math.random() * 0.09, y = Math.random() * ukuran;
-    const g = c.createLinearGradient(0, y - ukuran, 0, y + ukuran);
-    g.addColorStop(0, 'rgba(25,0,0,0)'); g.addColorStop(0.5, `rgba(25,0,0,${a})`); g.addColorStop(1, 'rgba(25,0,0,0)');
-    c.fillStyle = g;
-    for (const dx of [-ukuran, 0, ukuran]) {
-      // Lapisan lembut meniru blur(4px) tanpa filter GPU yang memperlambat render awal.
-      c.globalAlpha = 0.35; c.fillRect(x + dx - 3, 0, w + 6, ukuran);
-      c.globalAlpha = 0.65; c.fillRect(x + dx - 1, 0, w + 2, ukuran);
-      c.globalAlpha = 1; c.fillRect(x + dx, 0, w, ukuran);
-    }
-  }
-  const img = c.getImageData(0, 0, ukuran, ukuran), d = img.data;
-  for (let i = 0; i < d.length; i += 4) {
-    const n = Math.random();
-    if (n > 0.86) { d[i] += 255 * 0.5; d[i + 1] += 230 * 0.5; d[i + 2] += 220 * 0.5; d[i + 3] = Math.max(d[i + 3], 18); }
-    else if (n < 0.1) d[i + 3] = Math.max(d[i + 3], 30);
-  }
-  c.putImageData(img, 0, 0);
-  return new Promise(resolve => {
-    if (k.toBlob) k.toBlob(b => resolve(b ? URL.createObjectURL(b) : k.toDataURL('image/png')), 'image/png');
-    else resolve(k.toDataURL('image/png'));
-  });
-}
-
 // Cap segel dari ~2000 titik di kanvas. Ukuran tiap titik = satu elemen GF(16) dari σ (0..15),
 // jadi bentuk halftone-nya berbeda untuk setiap tanda tangan.
 // Kondisi: 'proses' (redup berdenyut), 'utuh' (titik terbang masuk), 'retak' (terbelah di garis retak).
@@ -86,7 +7,6 @@ export function segelTitik(kanvas) {
   let S = 8.5; // jarak grid titik, px (sedikit lebih renggang di layar sempit)
   let W = 0, H = 0, R = 0, cx = 0, cy = 0, titik = [], nilai = new Uint8Array(160), kondisi = 'proses';
   let tetikus = { x: -1e4, y: -1e4 }, terlihat = true, raf = 0, t0 = performance.now();
-  let cahayaUtuh = null, cahayaRetak = null;
 
   const garis = (pts) => pts.map(([x, y]) => [cx + x * R, cy + y * R]);
   function jarak(px, py, pts) {
@@ -123,10 +43,6 @@ export function segelTitik(kanvas) {
     kanvas.width = Math.round(W * dpr); kanvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     R = Math.min(W, H) * 0.4; cx = W / 2; cy = H / 2;
-    cahayaUtuh = ctx.createRadialGradient(cx, cy, R * 0.1, cx, cy, R * 1.5);
-    cahayaUtuh.addColorStop(0, 'rgba(255,214,190,0.13)'); cahayaUtuh.addColorStop(1, 'rgba(255,214,190,0)');
-    cahayaRetak = ctx.createRadialGradient(cx, cy, R * 0.1, cx, cy, R * 1.5);
-    cahayaRetak.addColorStop(0, 'rgba(255,220,200,0.05)'); cahayaRetak.addColorStop(1, 'rgba(255,214,190,0)');
     bangun();
   }
 
@@ -144,14 +60,14 @@ export function segelTitik(kanvas) {
     const laju = diam ? 1 : 1 - Math.pow(0.88, dt * 60);
     const adaTetikus = tetikus.x > -1e3;
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = kondisi === 'retak' ? cahayaRetak : cahayaUtuh;
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = kondisi === 'retak' ? '#c9b3a8' : '#f6e7d6';
+    // Warna titik diambil dari CSS (color dan --titik-retak) supaya ikut tema terang dan gelap.
+    const gaya = getComputedStyle(kanvas);
+    ctx.fillStyle = kondisi === 'retak' ? (gaya.getPropertyValue('--titik-retak').trim() || gaya.color) : gaya.color;
     for (const p of titik) {
       const v = nilai[p.k % 160] / 15;
       let tx = p.hx, ty = p.hy, ta, tr;
       if (kondisi === 'proses') { ta = 0.16 + 0.1 * Math.sin(t * 3 + p.fase); tr = 1.3; }
-      else if (kondisi === 'redup') { ta = 0.24; tr = 1.7; } // menunggu dokumen: bayangan cap
+      else if (kondisi === 'redup') { ta = 0.32; tr = 1.8; } // menunggu dokumen: bayangan cap
       else if (kondisi === 'retak') {
         const g = R * 0.055;
         tx += p.sisi > 0 ? g : -g * 0.8; ty += p.sisi > 0 ? g * 0.45 : -g * 0.6;

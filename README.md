@@ -20,20 +20,23 @@ README ini menjelaskan tiga hal: alur pemakaian situs, susunan kodenya, dan cara
 5. [Dari dokumen ke pesan M](#dari-dokumen-ke-pesan-m)
 6. [Arsip Supabase](#arsip-supabase)
 7. [Menjalankan dan menguji](#menjalankan-dan-menguji)
-8. [Struktur berkas](#struktur-berkas)
-9. [Batasan](#batasan)
+8. [Desain dan foto](#desain-dan-foto)
+9. [Struktur berkas](#struktur-berkas)
+10. [Batasan](#batasan)
 
 ## Halaman
 
 | Nama di menu | Alamat | Isi |
 |---|---|---|
-| Beranda | `/` | Pengantar, cap titik yang ditandatangani UOV secara langsung, dan bagan alur |
-| Sign | `/tandatangani/` | Tulis nama, buat atau impor kunci, pilih dokumen, segel |
-| Verify | `/verifikasi/` | Periksa dokumen yang diterima: DOCX/PDF bertanda tangan, paket `.json`, atau tautan QR / ID arsip |
+| Beranda | `/` | Cap titik yang ditandatangani UOV secara langsung, analogi cap lilin (foto museum), tabel P = F ∘ T, bagan alur, dan tanya jawab |
+| Tanda tangani | `/tandatangani/` | Tulis nama, buat atau impor kunci, pilih dokumen, segel |
+| Periksa | `/verifikasi/` | Periksa dokumen yang diterima: DOCX/PDF bertanda tangan, paket `.json`, atau tautan QR / ID arsip |
 | Cara kerja | `/cara-kerja/` | Skema yang sama dengan angka kecil di 𝔽₇, supaya setiap langkah bisa diikuti |
-| About Us | `/about/` | Tim, perjalanan proyek, dan rujukan |
+| Tentang | `/about/` | Tim, perjalanan proyek, dan rujukan |
 
-Alamat `/tandatangani/` dan `/verifikasi/` sengaja tidak diganti walaupun nama menunya sudah Sign dan Verify, karena QR di dokumen yang sudah ditandatangani menunjuk ke alamat itu.
+Alamat `/tandatangani/`, `/verifikasi/`, dan `/about/` sengaja tidak mengikuti nama menu, karena QR di dokumen yang sudah ditandatangani menunjuk ke `/verifikasi/`. Mengganti alamat akan membuat QR lama tidak bisa dibuka.
+
+Saat halaman Periksa dibuka dari QR, bagian atasnya langsung menampilkan kartu dokumen: nama file, penanda tangan, tanggal, ukuran, dan status tanda tangan. Semua data itu diambil dari manifest yang ditandatangani, jadi dokumennya tidak perlu disimpan di mana pun. Di ponsel, halaman masuk mode ringkas supaya kartu dan tempat menaruh salinan dokumen terlihat dalam satu layar tanpa digulir.
 
 ## Alur pemakaian
 
@@ -43,7 +46,7 @@ Bagan ini sama bentuknya dengan bagan di laporan, disesuaikan dengan perilaku si
 flowchart TD
     A([Buka situs]) --> B{Apa yang ingin dilakukan?}
     B -->|Tanda tangani| C{Sudah punya kunci UOV?}
-    B -->|Verifikasi| L{Apa yang diterima?}
+    B -->|Periksa| L{Apa yang diterima?}
 
     C -->|Belum| D[Isi nama, lalu Buat pasangan kunci UOV]
     C -->|Sudah| E["Impor cadangan kunci privat (.json)"]
@@ -58,7 +61,7 @@ flowchart TD
 
     L -->|DOCX/PDF bertanda tangan dari Segel| M[Taruh berkasnya. Bukti di dalamnya dibaca otomatis]
     L -->|Dokumen + paket .json| N["Buka Opsi lanjutan, impor paket,<br/>lalu taruh dokumen aslinya"]
-    L -->|QR atau ID arsip| R1["Pindai QR atau tempel tautan / ID arsip.<br/>Bukti dan kunci publik diambil dari arsip"]
+    L -->|QR atau ID arsip| R1["Pindai QR atau tempel tautan / ID arsip.<br/>Bukti dan kunci publik diambil dari arsip,<br/>kartu dokumen tampil dari manifest"]
     R1 --> R2[Taruh salinan dokumen yang diterima]
     M --> P["Lihat hasil: Sah atau Ditolak"]
     N --> P
@@ -79,13 +82,13 @@ flowchart TD
     subgraph Halaman
         direction LR
         H1["Beranda<br/>index.html"]
-        H2["Sign<br/>tandatangani/"]
-        H3["Verify<br/>verifikasi/"]
+        H2["Tanda tangani<br/>tandatangani/"]
+        H3["Periksa<br/>verifikasi/"]
         H4["Cara kerja<br/>cara-kerja/"]
-        H5["About Us<br/>about/"]
+        H5["Tentang<br/>about/"]
     end
 
-    SH["shell.mjs + titik.mjs<br/>kepala, kaki, menu, tema, latar"]
+    SH["shell.mjs + titik.mjs<br/>kepala, kaki, menu, tema, cap titik"]
     KE["kerja.mjs<br/>Web Worker"]
     TY["uov-toy.mjs<br/>UOV kecil di F7"]
     AR["arsip.mjs<br/>klien arsip"]
@@ -268,9 +271,20 @@ UOV tidak menandatangani berkas mentah. `protocol.mjs` lebih dulu menyusun manif
 
 Manifest ditulis dengan urutan kunci yang tetap (fungsi `canonical`), dan byte hasilnya adalah pesan M yang masuk ke `uov.sign`. Karena itu nama penanda tangan, waktu, dan sidik jari kunci ikut terkunci. Mengubah salah satunya membuat t berubah dan P(σ) ≠ t.
 
+### Kenapa manifest, bukan hanya hash dokumen
+
+Hash dokumen saja sudah cukup untuk mendeteksi isi yang diubah. Tetapi nama penanda tangan dan waktu tidak ada di dalam isi dokumen. Keduanya disimpan di samping σ, di paket `.json`, di dalam PDF/DOCX, atau di tautan QR. QR bukan pengaman: siapa pun bisa memindainya, mengubah nama di tautannya, lalu membuat QR baru dan menempelkannya ke dokumen.
+
+| Yang diubah pemalsu | Kalau hanya Hash(dokumen) yang ditandatangani | Segel (manifest yang ditandatangani) |
+|---|---|---|
+| Isi dokumen | ditolak | ditolak |
+| Nama atau waktu saja, dokumen tidak disentuh | **tetap sah**, karena hash dokumen tidak berubah | ditolak, karena Hash(manifest) berubah |
+
+Rumusnya tetap sama dengan Presentasi II, yaitu t = Hash(M), σ = T⁻¹(u), dan P(σ) = t. Bedanya hanya M di sini adalah manifest, dan manifest itu memuat hash dokumen.
+
 Sidik jari kunci = SHA-256 dari kunci publik.
 
-Pemeriksaan (`check`) menghasilkan tiga baris yang tampil di halaman Verify:
+Pemeriksaan (`check`) menghasilkan tiga baris yang tampil di halaman Periksa:
 
 | Baris | Diperiksa dengan |
 |---|---|
@@ -308,15 +322,31 @@ node test-segel.mjs   # UOV tingkat 1: sign, verify, berkas diubah, kunci lain, 
 node test-toy.mjs     # UOV kecil di F7: 300 pasangan kunci
 ```
 
+## Desain dan foto
+
+Tampilannya sengaja minimal: latar kertas, tinta biru-hitam, dan satu warna merah lak yang hanya dipakai untuk cap titik dan hal terpenting di tiap layar. Huruf judul Newsreader, isi IBM Plex Sans, dan angka teknis (hash, kunci, σ) IBM Plex Mono. Semua token warna ada di awal `css/segel.css`, termasuk versi gelapnya.
+
+Cap titik (`js/titik.mjs`) digambar dengan kode di kanvas: ukuran tiap titik diambil dari σ, jadi bentuknya berbeda untuk setiap tanda tangan. Tidak ada gambar yang dibuat dengan generator gambar AI. Foto di `foto/` adalah foto benda museum dengan lisensi bebas:
+
+| Berkas | Benda | Sumber | Lisensi |
+|---|---|---|---|
+| `foto/cap-matriks.jpg` | Seal Matrix, Jerman, sebelum 1152 | [The Metropolitan Museum of Art 17.190.143](https://www.metmuseum.org/art/collection/search/464026) | Domain publik |
+| `foto/cap-tera.jpg` | Seal Impression, Municipal Seal of Middelburg, sekitar 1374 | [The Metropolitan Museum of Art 1981.534.2](https://www.metmuseum.org/art/collection/search/466076) | Domain publik |
+| `foto/cap-retak.jpg` | Lakzegel van het Amsterdamse gilde van boekverkopers | [Rijksmuseum RP-P-2015-26-1803](https://www.rijksmuseum.nl/en/collection/object/Lakzegel-van-het-Amsterdamse-gilde-van-boekverkopers-boekdrukkers-en-kunstverkopers--c02cc88618662aef4750e10bea41f143) | Domain publik |
+| `foto/penandatanganan.jpg` | Detail *Portrait of Jean-Gabriel du Theil at the Signing of the Treaty of Vienna*, Aved, 1738–40 | [Cleveland Museum of Art 1964.89](https://www.clevelandart.org/art/1964.89) | CC0 |
+
+Semua foto dipotong supaya bendanya utuh di bingkai 4:5 (beranda) dan 3:2 (Tentang).
+
 ## Struktur berkas
 
 ```
 docs/                   gambar PNG dari kedua bagan Mermaid di README
 index.html              Beranda
-tandatangani/           Halaman Sign
-verifikasi/             Halaman Verify
+tandatangani/           Halaman Tanda tangani
+verifikasi/             Halaman Periksa
 cara-kerja/             Halaman Cara kerja (+ cara-kerja.css)
-about/                  Halaman About Us
+about/                  Halaman Tentang
+foto/                   foto museum untuk Beranda dan Tentang (lihat Desain dan foto)
 *.html di akar          pengalih ke folder halaman (mis. verifikasi.html -> verifikasi/)
 css/segel.css           gaya bersama
 js/uov.mjs              UOV atas GF(16): generateKeyPair, sign, verify
@@ -326,7 +356,7 @@ js/docx.mjs             bukti dan QR di dalam DOCX
 js/pdf.mjs              lembar tanda tangan dan bukti di dalam PDF
 js/arsip.mjs            klien arsip Supabase
 js/uov-toy.mjs          UOV kecil di F7 untuk Cara kerja
-js/titik.mjs            cap titik dari σ, tekstur lak, latar guilloché
+js/titik.mjs            cap titik dari σ (Beranda, Tanda tangani, Periksa, Cara kerja)
 js/shell.mjs            kepala, kaki, menu, tema, QR PNG
 supabase/segel.sql      tabel, fungsi, dan aturan akses arsip
 test-segel.mjs          uji UOV nyata dan format bukti

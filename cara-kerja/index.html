@@ -11,72 +11,45 @@
 <meta property="og:title" content="Cara kerja UOV · Segel">
 <meta property="og:description" content="Skema Unbalanced Oil and Vinegar dengan parameter kecil di F7, supaya setiap angka bisa diikuti dari KeyGen sampai Verify.">
 <meta name="twitter:card" content="summary">
-<meta name="theme-color" content="#7a2620">
+<meta name="theme-color" content="#fafbfc">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/segel.css">
 <link rel="stylesheet" href="cara-kerja.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23a3302c'/%3E%3Ccircle cx='16' cy='16' r='4.3' fill='%23fff'/%3E%3Ccircle cx='16' cy='16' r='8.6' fill='none' stroke='%23fff' stroke-width='1.5' stroke-dasharray='2.1 1.7'/%3E%3C/svg%3E">
 </head>
-<body class="lak panduan">
+<body class="panduan">
 <main id="isi">
 
   <!-- ==================== 0. HERO MONOGRAF · DUNIA LAK ==================== -->
   <section class="hero hero-monograf" aria-labelledby="judul-utama">
-    <div class="hero-latar" aria-hidden="true"></div>
-    <div class="wadah">
-      <div class="folio-atas">
-        <span class="folio-kiri">Monograf teknis · Unbalanced Oil and Vinegar</span>
-        <span class="folio-kanan">q = 7 · n = 6 · v = 4 · m = 2</span>
-      </div>
+        <div class="wadah">
 
       <div class="hero-monograf-grid">
         <div>
-          <h1 id="judul-utama">Matematika di balik <em>satu segel yang retak.</em></h1>
+          <h1 id="judul-utama">Matematika di balik satu segel yang retak</h1>
           <p class="pengantar">Skema UOV yang sama dengan halaman utama, diperkecil ke medan 𝔽₇ dengan enam variabel. Semua angka di halaman ini dihitung sungguhan, jadi ubah suratnya atau acak kuncinya dan lihat hasilnya ikut berubah.</p>
 
           <div class="legenda-hero" aria-label="Legenda warna variabel">
-            <span class="legenda-item v"><i class="dot" aria-hidden="true"></i>x₁…x₄ <small>Vinegar · dipilih acak</small></span>
-            <span class="legenda-item o"><i class="dot" aria-hidden="true"></i>x₅, x₆ <small>Oil · diselesaikan linear</small></span>
+            <span class="legenda-item v"><i class="dot" aria-hidden="true"></i>x₁…x₄ <small>vinegar, dipilih acak</small></span>
+            <span class="legenda-item o"><i class="dot" aria-hidden="true"></i>x₅, x₆ <small>oil, diselesaikan linear</small></span>
           </div>
 
           <div class="baris-tombol">
-            <a class="tombol terang" href="#eksperimen">Uji surat langsung <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></a>
-            <button class="tombol garis-terang" id="regen-hero" type="button">Acak kunci baru</button>
+            <a class="tombol utama" href="#eksperimen">Uji surat langsung</a>
+            <button class="tombol" id="regen-hero" type="button">Acak kunci baru</button>
           </div>
         </div>
 
-        <aside class="instrumen-hero sudut" aria-label="Status langsung simulasi UOV">
-          <div class="instrumen-kepala">
+        <div class="hero-cap">
+          <canvas class="hero-kanvas" id="kanvas" role="img" aria-label="Cap segel dari titik, digambar dari tanda tangan sigma. Utuh jika P(sigma) sama dengan hash surat, retak jika tidak."></canvas>
+          <div class="kartu-ck" aria-live="polite">
             <span class="status-lampu" id="hero-lampu"><i class="titik" aria-hidden="true"></i><span id="hero-status-teks">Memeriksa…</span></span>
+            <span class="kartu-ck-baris">σ = <span id="hero-sigma">(·, ·, ·, ·, ·, ·)</span></span>
+            <span class="kartu-ck-baris">P(σ) <span id="hero-tp">(·, ·)</span> <span class="rel" id="hero-rel">=</span> <span id="hero-tr">(·, ·)</span> Hash(M′)</span>
           </div>
-
-          <div class="cincin-uov">
-            <svg class="cincin-svg" id="cincin-svg" viewBox="0 0 180 180" role="img" aria-label="Diagram enam komponen tanda tangan sigma mengelilingi inti verifikasi">
-              <circle class="orbit" cx="90" cy="90" r="56"/>
-              <circle class="inti-cincin" cx="90" cy="90" r="29"/>
-              <circle class="cincin-dalam" cx="90" cy="90" r="22"/>
-              <path class="centang-inti" d="M79 90.5l7.5 7.5 14.5-15"/>
-              <path class="garis-retak" d="M72 73l14 11-6 8 15 6-5 11"/>
-              <g id="simpul-cincin"></g>
-            </svg>
-            <dl class="telemetri-nilai">
-              <div class="telemetri-baris">
-                <dt>Tanda tangan <span class="math">σ ∈ 𝔽₇⁶</span></dt>
-                <dd id="hero-sigma">(·, ·, ·, ·, ·, ·)</dd>
-              </div>
-              <div class="telemetri-baris">
-                <dt><span class="math">t′ = P(σ)</span> terhadap <span class="math">t = Hash(M′)</span></dt>
-                <dd class="telemetri-banding"><span id="hero-tp">(·, ·)</span><span class="rel" id="hero-rel">=</span><span id="hero-tr">(·, ·)</span></dd>
-              </div>
-            </dl>
-          </div>
-
-          <div class="instrumen-kaki">
-            <span>P = F ∘ T</span>
-            <span class="tabular">49 target · 117.649 kandidat σ</span>
-          </div>
-        </aside>
+          <p class="kanvas-ket">Cap ini digambar dari σ. Ubah surat di bagian Eksperimen, dan capnya retak.</p>
+        </div>
       </div>
     </div>
 
@@ -86,11 +59,11 @@
   <nav class="rel-bab" aria-label="Daftar bab monograf">
     <div class="wadah">
       <div class="nav-segmen" id="nav-segmen">
-        <a href="#eksperimen" aria-current="location"><em>I.</em> Eksperimen</a>
-        <a href="#keygen"><em>II.</em> Kunci</a>
-        <a href="#hash"><em>III.</em> Hash</a>
-        <a href="#sign"><em>IV.</em> Tanda Tangan</a>
-        <a href="#aman"><em>V.</em> Keamanan</a>
+        <a href="#eksperimen" aria-current="location"><span class="no">1</span> Eksperimen</a>
+        <a href="#keygen"><span class="no">2</span> Kunci</a>
+        <a href="#hash"><span class="no">3</span> Hash</a>
+        <a href="#sign"><span class="no">4</span> Tanda Tangan</a>
+        <a href="#aman"><span class="no">5</span> Keamanan</a>
       </div>
       <a class="rel-status" id="rel-status" href="#eksperimen" aria-live="polite">
         <i class="titik" aria-hidden="true"></i>
@@ -102,18 +75,13 @@
   <!-- ==================== BAB I · EKSPERIMEN LANGSUNG ==================== -->
   <section class="bab-monograf" id="eksperimen" aria-labelledby="judul-surat">
     <div class="wadah">
-      <div class="bab-garis">
-        <span class="bab-romawi">I.</span>
-        <span class="bab-label">Eksperimen langsung <i class="titik-pemisah" aria-hidden="true"></i> Verifikasi</span>
-        <span class="bab-folio">001 / 005</span>
-      </div>
 
       <header class="bab-kepala">
-        <h2 id="judul-surat">Satu surat, <em>dua versi.</em></h2>
+        <h2 id="judul-surat">Satu surat, dua versi</h2>
         <p>Pengirim menandatangani naskah asli satu kali dan menghasilkan vektor σ. Penerima hanya memeriksa apakah P(σ) sama dengan hash salinan yang ia terima, tanpa pernah melihat kunci privat.</p>
       </header>
 
-      <div class="lembar-surat sudut">
+      <div class="lembar-surat">
         <div class="surat-kolom asli">
           <div>
             <div class="surat-meta">
@@ -127,7 +95,7 @@
               <span class="sigma-label">Tanda tangan <span class="math">σ ∈ 𝔽₇⁶</span></span>
               <div class="sigma-deret" id="nilai-sigma" aria-label="Komponen tanda tangan sigma"></div>
             </div>
-            <a class="tautan-halus" href="#hash">Sunting naskah sumber M ↓</a>
+            <a class="tautan-halus" href="#hash">Sunting naskah sumber M</a>
           </div>
         </div>
 
@@ -159,9 +127,9 @@
         <div class="putusan-narasi" id="verdict" role="status" aria-live="polite"></div>
 
         <div class="banding-besar" id="banding-besar">
-          <div><strong id="tp">(·, ·)</strong><small>Dari tanda tangan · P(σ)</small></div>
+          <div><strong id="tp">(·, ·)</strong><small>Dari tanda tangan, P(σ)</small></div>
           <span class="rel" id="relasi" aria-label="sama dengan">=</span>
-          <div><strong id="tr">(·, ·)</strong><small>Dari salinan · t = Hash(M′)</small></div>
+          <div><strong id="tr">(·, ·)</strong><small>Dari salinan, t = Hash(M′)</small></div>
         </div>
       </div>
     </div>
@@ -170,14 +138,9 @@
   <!-- ==================== BAB II · PEMBANGKITAN KUNCI ==================== -->
   <section class="bab-monograf bab-reveal" id="keygen" aria-labelledby="judul-keygen">
     <div class="wadah">
-      <div class="bab-garis">
-        <span class="bab-romawi">II.</span>
-        <span class="bab-label">Pembangkitan kunci <i class="titik-pemisah" aria-hidden="true"></i> KeyGen</span>
-        <span class="bab-folio">002 / 005</span>
-      </div>
 
       <header class="bab-kepala">
-        <h2 id="judul-keygen">Bagaimana kunci publik <em>dibuat?</em></h2>
+        <h2 id="judul-keygen">Bagaimana kunci publik dibuat?</h2>
         <div>
           <p>Kunci privat terdiri dari peta kuadratik F yang sengaja mengosongkan blok oil × oil, ditambah pengacak linear T. Komposisi P = F ∘ T menyembunyikan kekosongan itu sebelum dibagikan ke publik. Jadi sk = (F, T) dan pk = P.</p>
           <div class="bab-aksi">
@@ -188,8 +151,8 @@
 
       <div class="kontrol-kunci">
         <div class="pilih-pers" role="group" aria-label="Pilih persamaan yang ditampilkan">
-          <button type="button" data-eq="0" aria-pressed="true">Persamaan 1 · F₁ &amp; P₁</button>
-          <button type="button" data-eq="1" aria-pressed="false">Persamaan 2 · F₂ &amp; P₂</button>
+          <button type="button" data-eq="0" aria-pressed="true">Persamaan 1: F₁ dan P₁</button>
+          <button type="button" data-eq="1" aria-pressed="false">Persamaan 2: F₂ dan P₂</button>
         </div>
         <div class="legenda-baris" aria-label="Keterangan warna matriks">
           <span><i class="k-v" aria-hidden="true"></i>x₁…x₄ Vinegar</span>
@@ -197,11 +160,11 @@
         </div>
       </div>
 
-      <div class="kisi-matriks sudut">
+      <div class="kisi-matriks">
         <article class="sel-matriks">
           <div>
             <div class="sel-kepala">
-              <h3 id="judul-matF">F₁ · Peta rahasia</h3>
+              <h3 id="judul-matF">F₁, peta rahasia</h3>
               <span class="tag-status rahasia-tag">Rahasia</span>
             </div>
             <div class="mat-bungkus" id="matF"></div>
@@ -212,7 +175,7 @@
         <article class="sel-matriks tengah-t">
           <div>
             <div class="sel-kepala">
-              <h3>T · Pengacak linear</h3>
+              <h3>T, pengacak linear</h3>
               <span class="tag-status rahasia-tag">Rahasia</span>
             </div>
             <div class="mat-bungkus" id="matT"></div>
@@ -265,18 +228,13 @@
   <!-- ==================== BAB III · RINGKASAN PESAN (HASH) ==================== -->
   <section class="bab-monograf bab-reveal" id="hash" aria-labelledby="judul-hash">
     <div class="wadah">
-      <div class="bab-garis">
-        <span class="bab-romawi">III.</span>
-        <span class="bab-label">Ringkasan pesan <i class="titik-pemisah" aria-hidden="true"></i> Hash</span>
-        <span class="bab-folio">003 / 005</span>
-      </div>
 
       <header class="bab-kepala">
-        <h2 id="judul-hash">Bagaimana surat menjadi <em>dua angka?</em></h2>
+        <h2 id="judul-hash">Bagaimana surat menjadi dua angka?</h2>
         <p>Dokumen sepanjang apa pun diringkas lewat SHA-256 menjadi 256 bit. Dalam model mainan ini, empat byte pertama dipetakan mod 7 menjadi vektor target t ∈ 𝔽₇². Yang ditandatangani adalah t, bukan M, supaya dokumen sepanjang apa pun cukup diwakili satu vektor pendek, dan perubahan sekecil apa pun pada M mengubah t.</p>
       </header>
 
-      <div class="hash-alur sudut">
+      <div class="hash-alur">
         <div class="hash-lembar">
           <div class="hash-lembar-atas">
             <label class="hash-lembar-label" for="msg">
@@ -291,48 +249,27 @@
           <textarea id="msg" rows="2" spellcheck="false">Beasiswa untuk Alice disetujui sebesar Rp5.000.000.</textarea>
         </div>
 
-        <div class="hash-register-blok">
-          <div class="register-kepala">
-            <span>Register <span class="math">SHA-256(M)</span> · 32 byte dalam 16 pasangan heksadesimal</span>
-            <small>4 byte pertama dipetakan ke 𝔽₇²</small>
+        <dl class="hash-turunan">
+          <div class="turunan-baris">
+            <dt><span class="math">SHA-256(M)</span></dt>
+            <dd>
+              <code class="hash-hex" id="hex" aria-label="Nilai hash SHA-256 dalam heksadesimal"></code>
+              <small>32 byte. Model mainan hanya memakai 4 byte pertama yang ditandai.</small>
+            </dd>
           </div>
-          <div class="sha-register" id="hex" aria-label="Nilai hash SHA-256 dalam 16 blok 2-byte"></div>
-        </div>
-
-        <div class="hash-reduksi">
-          <div class="reduksi-kol">
-            <div class="reduksi-meta">
-              <span class="lbl">Byte 0–1 → <span class="math">t₁</span></span>
-              <span class="reduksi-chip c1" id="red-1-hex">0x0000</span>
-            </div>
-            <div class="reduksi-pers">
-              <span class="hitung" id="red-1-hitung">0 mod 7</span>
-              <strong class="hasil-angka" id="red-1-hasil">0</strong>
-            </div>
+          <div class="turunan-baris">
+            <dt><span class="math">t₁</span></dt>
+            <dd class="persamaan"><span class="pakai-1" id="red-1-hex">0x0000</span> = <span id="red-1-hitung">0</span> ≡ <strong id="red-1-hasil">0</strong> <span class="mod">(mod 7)</span></dd>
           </div>
-
-          <div class="reduksi-kol">
-            <div class="reduksi-meta">
-              <span class="lbl">Byte 2–3 → <span class="math">t₂</span></span>
-              <span class="reduksi-chip c2" id="red-2-hex">0x0000</span>
-            </div>
-            <div class="reduksi-pers">
-              <span class="hitung" id="red-2-hitung">0 mod 7</span>
-              <strong class="hasil-angka" id="red-2-hasil">0</strong>
-            </div>
+          <div class="turunan-baris">
+            <dt><span class="math">t₂</span></dt>
+            <dd class="persamaan"><span class="pakai-2" id="red-2-hex">0x0000</span> = <span id="red-2-hitung">0</span> ≡ <strong id="red-2-hasil">0</strong> <span class="mod">(mod 7)</span></dd>
           </div>
-
-          <div class="reduksi-kol inti">
-            <div class="reduksi-meta">
-              <span class="lbl">Vektor target · <span class="math">t = Hash(M)</span></span>
-              <span class="hitung" style="font-size:11.5px">𝔽₇²</span>
-            </div>
-            <div class="reduksi-pers">
-              <span class="hitung">Hash : {0, 1}* → 𝔽₇²</span>
-              <strong class="hasil-angka" id="t">(·, ·)</strong>
-            </div>
+          <div class="turunan-baris hasil">
+            <dt><span class="math">t = Hash(M)</span></dt>
+            <dd><strong class="t-besar" id="t">(·, ·)</strong> <span class="mod">∈ 𝔽₇²</span></dd>
           </div>
-        </div>
+        </dl>
       </div>
     </div>
   </section>
@@ -340,14 +277,9 @@
   <!-- ==================== BAB IV · PENANDATANGANAN (SIGN) ==================== -->
   <section class="bab-monograf bab-reveal" id="sign" aria-labelledby="judul-sign">
     <div class="wadah">
-      <div class="bab-garis">
-        <span class="bab-romawi">IV.</span>
-        <span class="bab-label">Penandatanganan <i class="titik-pemisah" aria-hidden="true"></i> Sign</span>
-        <span class="bab-folio">004 / 005</span>
-      </div>
 
       <header class="bab-kepala">
-        <h2 id="judul-sign">Dari mana tanda tangan σ <em>berasal?</em></h2>
+        <h2 id="judul-sign">Dari mana tanda tangan σ berasal?</h2>
         <div>
           <p>Isi empat variabel vinegar secara acak. Karena F tidak punya suku oil × oil, sistem kuadratiknya menjadi dua persamaan linear dengan dua variabel oil, lalu σ = T⁻¹(u).</p>
           <div class="bab-aksi">
@@ -357,7 +289,7 @@
         </div>
       </header>
 
-      <ol class="buku-sign sudut" id="signFlow"></ol>
+      <ol class="buku-sign" id="signFlow"></ol>
     </div>
   </section>
 
@@ -365,15 +297,10 @@
   <section class="bab-keamanan bab-reveal" id="aman" aria-labelledby="judul-aman">
     <div class="wadah">
       <div class="panggung-keamanan">
-        <div class="bab-garis">
-          <span class="bab-romawi">V.</span>
-          <span class="bab-label">Analisis keamanan <i class="titik-pemisah" aria-hidden="true"></i> Masalah MQ</span>
-          <span class="bab-folio">005 / 005</span>
-        </div>
 
         <header class="keamanan-kepala">
           <div class="keamanan-kepala-teks">
-            <h2 id="judul-aman">Apa yang <em>tetap rahasia?</em></h2>
+            <h2 id="judul-aman">Apa yang tetap rahasia?</h2>
             <p>Publik melihat P, M, dan σ. Keamanan UOV diyakini bertumpu pada sulitnya menentukan F dan T hanya dari P. Tanpa keduanya, mencari σ berarti menyelesaikan sistem kuadratik multivariat yang tampak umum (masalah MQ), yang diyakini sulit, juga bagi komputer kuantum.</p>
           </div>
           <div class="lensa-kontrol" role="group" aria-label="Pilih sudut pandang sistem persamaan">
@@ -387,7 +314,7 @@
           <div class="lensa-kolom publik-sisi">
             <div class="lensa-subkepala">
               <h3>Yang dilihat penyerang</h3>
-              <span class="lensa-tag">Publik · P₁, P₂</span>
+              <span class="lensa-tag">Publik: P₁, P₂</span>
             </div>
             <p class="ket">Semua suku tercampur rata tanpa warna. Penyerang tidak tahu variabel mana yang vinegar dan mana yang oil.</p>
             <div class="poli-gelap" id="atkP"></div>
@@ -395,7 +322,7 @@
           <div class="lensa-kolom rahasia-sisi">
             <div class="lensa-subkepala">
               <h3>Yang tetap rahasia</h3>
-              <span class="lensa-tag">Privat · F₁, F₂</span>
+              <span class="lensa-tag">Privat: F₁, F₂</span>
             </div>
             <p class="ket">Hanya pemegang kunci privat yang tahu struktur tanpa suku oil × oil di balik transformasi T.</p>
             <div class="poli-gelap" id="atkF"></div>
@@ -410,14 +337,14 @@
         <div class="skala-keamanan">
           <div class="skala-kartu">
             <div>
-              <span class="skala-eyebrow">Contoh mainan · <span class="math">𝔽₇, n = 6, m = 2</span></span>
+              <span class="skala-eyebrow">Contoh mainan, <span class="math">𝔽₇, n = 6, m = 2</span></span>
               <div class="angka-monumen">7<sup>6</sup><span class="sama">=</span>117.649</div>
               <p class="skala-desc">Ruang kandidat σ pada model edukatif ini sangat kecil. Halaman ini sanggup mencari tanda tangan palsu σ* dengan P(σ*) = t hanya dengan mencoba secara acak.</p>
             </div>
             <div class="sim-bobol">
               <div class="sim-baris">
-                <button class="tombol terang kecil" id="btn-bobol" type="button">Coba bobol contoh 𝔽₇ ini</button>
-                <span class="skala-eyebrow" style="color:oklch(95% 0.025 70 / 0.6)">Tanpa memakai F atau T</span>
+                <button class="tombol utama kecil" id="btn-bobol" type="button">Coba bobol contoh 𝔽₇ ini</button>
+                <span class="skala-eyebrow">Tanpa memakai F atau T</span>
               </div>
               <div class="sim-hasil" id="sim-hasil" aria-live="polite">Klik untuk mencari σ* secara paksa (brute-force) memakai kunci publik P saja.</div>
             </div>
@@ -425,7 +352,7 @@
 
           <div class="skala-kartu nyata">
             <div>
-              <span class="skala-eyebrow">Parameter nyata Segel · <span class="math">GF(16), n = 160, m = 64</span></span>
+              <span class="skala-eyebrow">Parameter nyata Segel, <span class="math">GF(16), n = 160, m = 64</span></span>
               <div class="angka-monumen">16<sup>160</sup><span class="sama">≈</span>10<sup>192</sup></div>
               <p class="skala-desc">Set tingkat 1 NIST (v = 96 vinegar, m = 64 oil). Jumlah kandidatnya jauh melampaui jumlah atom di alam semesta teramati, jadi mencoba satu per satu tidak mungkin.</p>
             </div>
@@ -458,21 +385,13 @@
     </div>
   </section>
 
-  <!-- ==================== SLOGAN & PENUTUP (KONVERGEN BERANDA) ==================== -->
-  <section class="slogan-besar" aria-label="Inti matematika UOV">
+  <section class="penutup bagian">
     <div class="wadah">
-      <p>Enam variabel cukup untuk melihat polanya. <em>Seratus enam puluh variabel cukup untuk melindunginya.</em></p>
-    </div>
-  </section>
-
-  <section class="penutup">
-    <div class="wadah">
-      <span class="alis">Parameter nyata · GF(16) · NIST Tingkat 1</span>
-      <h2>Sekarang coba pada <em>dokumen nyata.</em></h2>
+      <h2>Sekarang coba pada dokumen nyata</h2>
       <p class="pengantar">Segel memakai skema yang sama, hanya lebih besar: GF(16), 160 variabel, dan 64 persamaan.</p>
-      <div class="baris-tombol">
-        <a href="../tandatangani/" class="tombol utama besar">Segel dokumen Anda <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
-        <a href="../verifikasi/" class="tombol besar">Periksa dokumen</a>
+      <div class="baris-tombol" style="margin-top:24px">
+        <a href="../tandatangani/" class="tombol utama">Segel dokumen</a>
+        <a href="../verifikasi/" class="tombol">Periksa dokumen</a>
       </div>
     </div>
   </section>
@@ -480,6 +399,7 @@
 
 <script type="module">
 import { pasangShell } from '../js/shell.mjs';
+import { segelTitik } from '../js/titik.mjs';
 import { V, N, keygen, sign, verify, hashToField, isOil, randElem } from '../js/uov-toy.mjs';
 pasangShell();
 
@@ -502,23 +422,16 @@ function ukurTextarea(el) {
   el.style.height = el.scrollHeight + 'px';
 }
 
-// Bangun simpul cincin 6 variabel di SVG hero
+// Cap titik di hero, sama dengan beranda. Ukuran titik diambil dari σ mainan (6 elemen F_7, diulang ke 160 titik).
+const segel = segelTitik($('kanvas'));
+let sigmaTerakhir = '';
 function renderCincin(sigma, ok) {
-  const g = $('simpul-cincin');
-  const cx = 90, cy = 90, r = 56;
-  let html = '';
-  for (let i = 0; i < N; i++) {
-    const sudut = (-Math.PI / 2) + (i * 2 * Math.PI / N);
-    const x = (cx + r * Math.cos(sudut)).toFixed(1);
-    const y = (cy + r * Math.sin(sudut)).toFixed(1);
-    const lx = (cx + (r + 24) * Math.cos(sudut)).toFixed(1);
-    const ly = (cy + (r + 24) * Math.sin(sudut)).toFixed(1);
-    const tipe = isOil(i) ? 'o' : 'v';
-    html += `<g class="simpul-var ${tipe}"><circle cx="${x}" cy="${y}" r="13"/><text x="${x}" y="${y}">${sigma[i]}</text></g>`;
-    html += `<text class="simpul-lbl" x="${lx}" y="${ly}">σ${sub(i + 1)}</text>`;
-  }
-  g.innerHTML = html;
-  $('cincin-svg').classList.toggle('retak', !ok);
+  const baru = sigma.join() !== sigmaTerakhir;
+  sigmaTerakhir = sigma.join();
+  if (!baru) return segel.atur(null, ok ? 'utuh-tenang' : 'retak');
+  const b = new Uint8Array(80);
+  for (let i = 0; i < 80; i++) b[i] = (sigma[(2 * i) % N] * 2) | ((sigma[(2 * i + 1) % N] * 2) << 4);
+  segel.atur(b, ok ? 'utuh' : 'retak');
 }
 
 // Render matriks 6x6 dengan atribut data-pair untuk penyorotan silang
@@ -601,7 +514,7 @@ function pasangSorotSilang() {
     const fVal = keys.F[eqIdx][i][j], pVal = keys.P[eqIdx][i][j];
     const suku = i === j ? `x${sub(i + 1)}²` : `x${sub(i + 1)}x${sub(j + 1)}`;
     const kSub = sub(eqIdx + 1);
-    info.innerHTML = `<strong>${suku}</strong> (${peran}) · koefisien F${kSub} = <strong>${fVal}</strong> → di P${kSub} = <strong>${pVal}</strong>`;
+    info.innerHTML = `<strong>${suku}</strong> (${peran}), koefisien F${kSub} = <strong>${fVal}</strong> → di P${kSub} = <strong>${pVal}</strong>`;
   };
 
   wadah.querySelectorAll('[data-pair]').forEach(el => {
@@ -617,7 +530,7 @@ function renderKeys() {
   const Fk = keys.F[eqIdx], Pk = keys.P[eqIdx];
   const ooCount = countOO(Pk);
 
-  $('judul-matF').textContent = `F${kSub} · Peta rahasia`;
+  $('judul-matF').textContent = `F${kSub}, peta rahasia`;
   $('judul-matP').textContent = `P${kSub} = F${kSub} ∘ T`;
   $('judul-polyF').innerHTML = `Bentuk polinomial <span class="math">F${kSub}(u)</span>`;
   $('judul-polyP').innerHTML = `Bentuk polinomial <span class="math">P${kSub}(x)</span>`;
@@ -652,19 +565,13 @@ async function renderHash(teks) {
   const p1 = hex.slice(0, 4), p2 = hex.slice(4, 8);
   const v1 = parseInt(p1, 16), v2 = parseInt(p2, 16);
 
-  let selHTML = '';
-  for (let i = 0; i < 16; i++) {
-    const chunk = hex.slice(i * 4, i * 4 + 4);
-    const b0 = String(i * 2).padStart(2, '0'), b1 = String(i * 2 + 1).padStart(2, '0');
-    const cls = i === 0 ? ' ambil-1' : i === 1 ? ' ambil-2' : '';
-    selHTML += `<div class="sha-sel${cls}"><span class="idx">${b0}–${b1}</span><span class="val">${chunk}</span></div>`;
-  }
-  $('hex').innerHTML = selHTML;
+  const kelompok = Array.from({ length: 16 }, (_, i) => hex.slice(i * 4, i * 4 + 4));
+  $('hex').innerHTML = kelompok.map((k, i) => i < 2 ? `<span class="pakai-${i + 1}">${k}</span>` : k).join(' ');
   $('red-1-hex').textContent = `0x${p1}`;
-  $('red-1-hitung').textContent = `${v1.toLocaleString('id-ID')} mod 7`;
+  $('red-1-hitung').textContent = v1.toLocaleString('id-ID');
   $('red-1-hasil').textContent = String(t[0]);
   $('red-2-hex').textContent = `0x${p2}`;
-  $('red-2-hitung').textContent = `${v2.toLocaleString('id-ID')} mod 7`;
+  $('red-2-hitung').textContent = v2.toLocaleString('id-ID');
   $('red-2-hasil').textContent = String(t[1]);
   $('t').textContent = `(${t[0]}, ${t[1]})`;
 
@@ -694,7 +601,7 @@ async function doSign() {
 
   const last = sig.attempts.at(-1);
   const percobaan = sig.attempts.length;
-  $('sign-meta').textContent = `${percobaan} percobaan · det = ${last.det} ≠ 0 (mod 7)`;
+  $('sign-meta').textContent = `${percobaan} percobaan, det = ${last.det} ≠ 0 (mod 7)`;
 
   const uSym = i => `<span class="o-teks">u${sub(V + i + 1)}</span>`;
   const lin = L => L.map((a, i) => a ? (a === 1 ? '' : a) + uSym(i) : '').filter(Boolean).join(' + ') || '0';
@@ -706,17 +613,17 @@ async function doSign() {
 
   $('signFlow').innerHTML = `
     <li>
-      <span class="sign-no">01</span>
+      <span class="sign-no">1</span>
       <div class="sign-judul"><h3>Ambil target hash</h3><p>Hasil ringkasan SHA-256 mod 7 dari dokumen sumber M.</p></div>
-      <div class="sign-isi">Target persamaan: ${vektorTiles(t)} <span style="color:var(--redup);font-family:var(--huruf-mono);font-size:13px;margin-left:8px">∈ 𝔽₇²</span></div>
+      <div class="sign-isi">Target persamaan: ${vektorTiles(t)} <span style="color:var(--redup);font-family:var(--huruf-mono);font-size:14px;margin-left:8px">∈ 𝔽₇²</span></div>
     </li>
     <li>
-      <span class="sign-no">02</span>
+      <span class="sign-no">2</span>
       <div class="sign-judul"><h3>Pilih vinegar acak</h3><p>Setiap penandatanganan memilih nilai baru, jadi satu dokumen bisa punya banyak σ sah.</p></div>
-      <div class="sign-isi">${retries}<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-family:var(--huruf-mono);font-size:13.5px;color:var(--redup)">(u₁, u₂, u₃, u₄) =</span> ${vektorTiles(sig.vin, 'v')}</div></div>
+      <div class="sign-isi">${retries}<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-family:var(--huruf-mono);font-size:14px;color:var(--redup)">(u₁, u₂, u₃, u₄) =</span> ${vektorTiles(sig.vin, 'v')}</div></div>
     </li>
     <li>
-      <span class="sign-no">03</span>
+      <span class="sign-no">3</span>
       <div class="sign-judul"><h3>Substitusi ke F₁ &amp; F₂</h3><p>Suku vinegar × vinegar menjadi konstanta; suku vinegar × oil menjadi koefisien linear.</p></div>
       <div class="sign-isi">
         <div class="sistem-linear">
@@ -725,7 +632,7 @@ async function doSign() {
       </div>
     </li>
     <li>
-      <span class="sign-no">04</span>
+      <span class="sign-no">4</span>
       <div class="sign-judul"><h3>Selesaikan sistem 2 × 2</h3><p>Karena det ≠ 0 di 𝔽₇, solusi untuk variabel oil tunggal dan langsung didapat.</p></div>
       <div class="sign-isi">
         <div class="matriks-2x2-baris">
@@ -735,23 +642,23 @@ async function doSign() {
           <span class="kurung-mat" style="grid-template-columns:auto"><span>${last.rhs[0]}</span><span>${last.rhs[1]}</span></span>
           <span class="det-pill">det = ${last.det} ≠ 0</span>
         </div>
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-family:var(--huruf-mono);font-size:13.5px;color:var(--redup)">(u₅, u₆) =</span> ${vektorTiles(sig.oil, 'o')}</div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-family:var(--huruf-mono);font-size:14px;color:var(--redup)">(u₅, u₆) =</span> ${vektorTiles(sig.oil, 'o')}</div>
       </div>
     </li>
     <li>
-      <span class="sign-no">05</span>
+      <span class="sign-no">5</span>
       <div class="sign-judul"><h3>Gabungkan pra-bayangan u</h3><p>Empat nilai vinegar di kiri dan dua solusi oil di kanan memenuhi F(u) = t.</p></div>
-      <div class="sign-isi"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-family:var(--huruf-mono);font-size:13.5px;color:var(--redup)">u =</span> ${vektorTiles(sig.u, 'uo')}</div></div>
+      <div class="sign-isi"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-family:var(--huruf-mono);font-size:14px;color:var(--redup)">u =</span> ${vektorTiles(sig.u, 'uo')}</div></div>
     </li>
     <li class="langkah-final">
-      <span class="sign-no">06</span>
+      <span class="sign-no">6</span>
       <div class="sign-judul"><h3>Acak dengan T⁻¹</h3><p>Transformasi balik menyamarkan batas vinegar dan oil menjadi tanda tangan publik σ.</p></div>
       <div class="sign-isi">
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
           <span style="font-family:var(--huruf-mono);font-size:14px;color:var(--redup)">σ = T⁻¹(u) =</span>
           ${vektorTiles(sig.sigma, 'sig')}
         </div>
-        <div style="margin-top:14px"><a class="tautan-halus" href="#eksperimen">Uji σ pada surat penerima di Bab I ↑</a></div>
+        <div style="margin-top:14px"><a class="tautan-halus" href="#eksperimen">Uji σ ini pada surat penerima</a></div>
       </div>
     </li>`;
 
@@ -825,9 +732,7 @@ async function doVerify() {
   $('hero-tr').textContent = trStr;
   $('hero-rel').textContent = op;
   $('hero-lampu').classList.toggle('retak', !ok);
-  $('hero-status-teks').innerHTML = ok
-    ? 'Tersegel · <span class="math">t′ = t · P(σ) = Hash(M′)</span>'
-    : 'Segel retak · <span class="math">t′ ≠ t · P(σ) ≠ Hash(M′)</span>';
+  $('hero-status-teks').textContent = ok ? 'Tersegel' : 'Segel retak';
 
   $('rel-tp').textContent = tpStr;
   $('rel-tr').textContent = trStr;
@@ -995,6 +900,10 @@ await doSign();
 $('recv').value = signed.replace('Rp5', 'Rp6');
 ukurTextarea($('recv'));
 await doVerify();
+// Tinggi textarea bergantung pada lebar dan font: ukur ulang setelah font termuat dan saat ukuran layar berubah.
+const ukurUlang = () => { ukurTextarea($('recv')); ukurTextarea($('msg')); };
+document.fonts.ready.then(ukurUlang);
+addEventListener('resize', ukurUlang);
 </script>
 </body>
 </html>
