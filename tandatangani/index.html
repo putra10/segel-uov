@@ -19,9 +19,12 @@
 <link rel="apple-touch-icon" href="../ikon/segel-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23a3302c'/%3E%3Ccircle cx='16' cy='16' r='4.3' fill='%23fff'/%3E%3Ccircle cx='16' cy='16' r='8.6' fill='none' stroke='%23fff' stroke-width='1.5' stroke-dasharray='2.1 1.7'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
 <body>
 <main id="isi">
@@ -77,7 +80,7 @@
 </main>
 
 <script type="module">
-import { pasangShell, ukuran, esc, unduh, ekstensi, qrPng } from '../js/shell.mjs';
+import { pasangShell, ukuran, waktuLokal, esc, unduh, ekstensi, qrPng } from '../js/shell.mjs';
 import { segelTitik } from '../js/titik.mjs';
 import { signFile, toToken, shortFp, sha256, unb64, kunciAcak, POLA_NIK, identitasBaru } from '../js/protocol.mjs';
 import { tandatanganiDocx, apakahDocx } from '../js/docx.mjs';
@@ -92,6 +95,7 @@ let dok = null, bukti = null, publicKey = null;
 const pesan = (t = '') => { $('pesan').textContent = t; };
 const jeda = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 $('nik').oninput = () => { $('nik').value = $('nik').value.replace(/\D/g, '').slice(0, 16); };
+$('nama').oninput = () => { if (dok && !dok.letakManual && dok.autoNama) dok.autoNama(); };
 
 // Kunci baru untuk setiap dokumen, dibuat di worker supaya halaman tetap lancar.
 // Kunci privat tidak pernah ditampilkan, diunduh, atau dikirim; setelah menandatangani isinya ditimpa nol.
@@ -106,7 +110,95 @@ function tampilDok() {
     <span class="ikon">${esc(ekstensi(dok.name))}</span>
     <div><b>${esc(dok.name)}</b><span class="mono">${ukuran(dok.bytes.length)} · SHA-256 ${dok.sha.slice(0, 16)}…</span></div>
     <label for="berkas" class="ganti">Ganti</label></div>` + (dok.jenis ? `
-    <label class="opsi-docx"><input type="checkbox" id="opsi-docx" checked> ${dok.jenis === 'pdf' ? 'Tambahkan lembar tanda tangan dan QR ke PDF ini' : 'Sisipkan tanda tangan dan QR ke dalam DOCX'} (bukti disimpan di arsip agar QR bisa dibuka)</label>` : '');
+    <label class="opsi-docx"><input type="checkbox" id="opsi-docx" checked> ${dok.jenis === 'pdf' ? 'Sematkan tanda tangan dan QR ke PDF ini' : 'Sisipkan tanda tangan dan QR ke dalam DOCX'} (bukti disimpan di arsip agar QR bisa dibuka)</label>
+    ${dok.jenis === 'pdf' ? '<div class="letak-wadah" id="letak-wadah" hidden></div>' : '<p class="petunjuk-kecil" id="petunjuk-docx">Tip: ketik <code>[QR]</code> di ruang tanda tangan Word jika ingin menaruh QR tepat di atas nama.</p>'}` : '');
+  if (dok.jenis === 'pdf') pasangLetakPdf();
+}
+
+async function pasangLetakPdf() {
+  const dokIni = dok, wadah = $('letak-wadah'), opsi = $('opsi-docx');
+  if (!wadah || typeof pdfjsLib === 'undefined') return;
+  opsi.onchange = () => { wadah.hidden = !opsi.checked; };
+  try {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdfDoc = await pdfjsLib.getDocument({ data: dokIni.bytes.slice() }).promise;
+    if (dok !== dokIni) return;
+    const sQR = 48;
+    let halAktif = pdfDoc.numPages - 1, vp1 = null, teksHal = null, seret = false;
+    wadah.innerHTML = `<div class="letak-kepala"><span>Posisi QR di PDF (geser atau klik)</span><span class="letak-nav"${pdfDoc.numPages < 2 ? ' hidden' : ''}><button type="button" id="hal-prev" aria-label="Halaman sebelumnya">‹</button><span id="hal-info"></span><button type="button" id="hal-next" aria-label="Halaman berikutnya">›</button></span></div><div class="panggung-pdf" id="panggung-pdf"><canvas id="kanvas-pdf"></canvas><div class="pin-qr" id="pin-qr" title="Geser ke ruang tanda tangan"><span>QR</span></div></div>`;
+    wadah.hidden = !opsi.checked;
+
+    const panggungPdf = $('panggung-pdf'), kanvasPdf = $('kanvas-pdf'), pin = $('pin-qr');
+    const jepit = (v, min, max) => Math.max(min, Math.min(max, v));
+    const aturPin = (rx, ry) => {
+      if (!vp1) return;
+      const minX = 8 / vp1.width, maxX = Math.max(minX, 1 - (sQR + 8) / vp1.width);
+      const minY = (halAktif === pdfDoc.numPages - 1 ? 54 : 8) / vp1.height;
+      const maxY = Math.max(minY, 1 - (sQR + 8) / vp1.height);
+      const cx = jepit(rx, minX, maxX), cy = jepit(ry, minY, maxY);
+      dokIni.letak = { hal: halAktif, rx: cx, ry: cy, s: sQR };
+      pin.style.width = `${(sQR / vp1.width) * 100}%`;
+      pin.style.left = `${cx * 100}%`;
+      pin.style.bottom = `${cy * 100}%`;
+    };
+    const cariNama = () => {
+      if (!vp1 || !teksHal) return;
+      const bersih = $('nama').value.trim().replace(/\b(dr|prof|ir|drs|dra|h|hj|s\.?[a-z]+|m\.?[a-z]+|ph\.?d)\b\.?/gi, '').replace(/[.,]/g, ' ').trim();
+      const kata = bersih.toLowerCase().split(/\s+/).filter(w => w.length >= 3);
+      let temu = null;
+      if (kata.length) {
+        const polaUtuh = bersih.toLowerCase();
+        for (let i = teksHal.items.length - 1; i >= 0; i--) {
+          const it = teksHal.items[i], s = (it.str || '').toLowerCase();
+          if (s.includes(polaUtuh) || (kata.length >= 2 && s.includes(kata[0]) && s.includes(kata[kata.length - 1]))) { temu = it; break; }
+        }
+        if (!temu) {
+          const khas = kata.filter(w => w.length >= 4);
+          if (khas.length) for (let i = teksHal.items.length - 1; i >= 0; i--) {
+            const it = teksHal.items[i], s = (it.str || '').toLowerCase();
+            if (khas.some(w => s.includes(w))) { temu = it; break; }
+          }
+        }
+      }
+      if (temu) {
+        const bx = vp1.viewBox[0] || 0, by = vp1.viewBox[1] || 0;
+        aturPin((temu.transform[4] - bx) / vp1.width, (temu.transform[5] - by + 16) / vp1.height);
+      } else {
+        aturPin(0.52, 0.22);
+      }
+    };
+    dokIni.autoNama = cariNama;
+
+    const bukaHal = async idx => {
+      halAktif = jepit(idx, 0, pdfDoc.numPages - 1);
+      if ($('hal-info')) $('hal-info').textContent = `${halAktif + 1}/${pdfDoc.numPages}`;
+      const page = await pdfDoc.getPage(halAktif + 1);
+      if (dok !== dokIni) return;
+      vp1 = page.getViewport({ scale: 1 });
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const vp = page.getViewport({ scale: (320 / vp1.width) * dpr });
+      kanvasPdf.width = Math.round(vp.width);
+      kanvasPdf.height = Math.round(vp.height);
+      await page.render({ canvasContext: kanvasPdf.getContext('2d'), viewport: vp }).promise;
+      teksHal = await page.getTextContent();
+      if (dok !== dokIni) return;
+      if (dokIni.letakManual && dokIni.letak) aturPin(dokIni.letak.rx, dokIni.letak.ry);
+      else cariNama();
+    };
+    if (pdfDoc.numPages > 1) {
+      $('hal-prev').onclick = () => { dokIni.letakManual = true; bukaHal(halAktif - 1); };
+      $('hal-next').onclick = () => { dokIni.letakManual = true; bukaHal(halAktif + 1); };
+    }
+    const geserKe = e => {
+      const r = panggungPdf.getBoundingClientRect();
+      if (!r.width || !r.height || !vp1) return;
+      aturPin((e.clientX - r.left) / r.width - (sQR / vp1.width) / 2, (r.bottom - e.clientY) / r.height - (sQR / vp1.height) / 2);
+    };
+    panggungPdf.onpointerdown = e => { e.preventDefault(); panggungPdf.setPointerCapture(e.pointerId); seret = true; dokIni.letakManual = true; geserKe(e); };
+    panggungPdf.onpointermove = e => { if (seret) geserKe(e); };
+    panggungPdf.onpointerup = panggungPdf.onpointercancel = () => { seret = false; };
+    await bukaHal(halAktif);
+  } catch { wadah.hidden = true; }
 }
 
 async function pilih(f) {
@@ -146,8 +238,8 @@ async function segelkan() {
     if (dok.jenis && $('opsi-docx')?.checked) {
       const asal = new URL('../', location.href).href.replace(/\/$/, '');
       const idQR = dok.idQR = idBaru(), klik = tautanUntuk(null, idQR, k);
-      const r = dok.jenis === 'pdf' ? await tandatanganiPdf(dok.bytes, dok.name, penanda, kunci, k, asal, { q: buatQR(klik), tautan: klik })
-        : await tandatanganiDocx(dok.bytes, dok.name, penanda, kunci, k, asal, b => unb64(buatQR(tautanUntuk(b, idQR, k)).createDataURL(4, 4).split(',')[1]), klik);
+      const r = dok.jenis === 'pdf' ? await tandatanganiPdf(dok.bytes, dok.name, penanda, kunci, k, asal, { q: buatQR(klik), tautan: klik, letak: dok.letak })
+        : await tandatanganiDocx(dok.bytes, dok.name, penanda, kunci, k, asal, () => unb64(buatQR(klik).createDataURL(4, 4).split(',')[1]), klik);
       bukti = r.bukti; dok.hasil = r.hasil;
     } else bukti = await signFile(dok.bytes, dok.name, penanda, kunci, k);
     kunci.secretKey.fill(0); kunci = null;
@@ -162,6 +254,8 @@ async function segelkan() {
 }
 
 function tampilkan(ms) {
+  if ($('letak-wadah')) $('letak-wadah').hidden = true;
+  if ($('petunjuk-docx')) $('petunjuk-docx').hidden = true;
   const m = bukti.manifest, sig = unb64(bukti.signature);
   const tautan = tautanUntuk(bukti, dok.arsipId, dok.k), qr = buatQR(tautan);
   segel.atur(sig, 'utuh');
@@ -193,7 +287,7 @@ function tampilkan(ms) {
   $('salin').onclick = async () => { try { await navigator.clipboard.writeText(tautan); $('salin').textContent = 'Tautan tersalin'; } catch { prompt('Salin tautan ini:', tautan); } };
   $('lagi').onclick = () => { dok = null; $('dok').innerHTML = `<label class="dok-kosong" for="berkas"><b>Taruh dokumen di sini</b><span>atau <u>pilih file</u>. PDF, DOCX, gambar, apa saja, sampai 50 MB.</span></label>`; kembali(); };
   $('rincian').innerHTML = `
-    <div><h4>Waktu</h4><p>${esc(new Date(m.at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }))}</p></div>
+    <div><h4>Waktu</h4><p>${esc(waktuLokal(m.at, 'short'))}</p></div>
     <div><h4>Penanda tangan</h4><p><span class="nomor-kartu">${esc(dok.penanda.nik.replace(/\*/g, '•'))}</span><br>${esc(dok.penanda.nama)}</p></div>
     <div><h4>${m.profil === 'docx-v1' ? 'Hash isi DOCX' : 'SHA-256 dokumen'}</h4><p class="mono">${m.sha256.slice(0, 24)}…</p></div>
     <div><h4>Kunci publik dokumen ini</h4><p class="mono">${shortFp(m.key)} …</p></div>

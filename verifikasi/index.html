@@ -89,11 +89,11 @@
 </main>
 
 <script type="module">
-import { pasangShell, ukuran, esc, ekstensi, cap, unduh, qrPng } from '../js/shell.mjs';
+import { pasangShell, ukuran, waktuLokal, esc, ekstensi, cap, unduh, qrPng } from '../js/shell.mjs';
 import { segelTitik } from '../js/titik.mjs';
 import { ALGORITHM, check, fromToken, toToken, shortFp, sha256, unb64, canonical, buka, POLA_K, labelPenanda, cocokNik } from '../js/protocol.mjs';
-import { bacaDocx } from '../js/docx.mjs';
-import { bacaPdf } from '../js/pdf.mjs';
+import { bacaDocx, cariTautanDocx } from '../js/docx.mjs';
+import { bacaPdf, cariTautanPdf } from '../js/pdf.mjs';
 import { ambil, POLA_ID } from '../js/arsip.mjs';
 pasangShell();
 const $ = id => document.getElementById(id);
@@ -115,6 +115,7 @@ segel.atur(null, 'redup');
 let dok = null, bukti = null, pk = null, tertanam = null, giliran = 0;
 let arsip = null; // { id } jika bukti diambil dari arsip
 let kLink = null;  // kunci dokumen dari fragmen tautan QR (#k=...), untuk membuka NIK dan nama file
+let buktiDariDok = false; // true jika bukti/arsip berasal dari dokumen yang ditaruh (bukan tautan/paket luar)
 // Identitas dan nama file di manifest v2/v3 terenkripsi; kuncinya ada di bukti dalam file atau di tautan QR.
 // v3: { nama, nik tersamar, bukti Argon2 }. v2: NIK polos. v1: teks bebas.
 async function identitas(b) {
@@ -133,9 +134,10 @@ const KOSONG = `<label class="dok-kosong" for="berkas"><b>Taruh dokumen di sini<
 
 function tampilDok() {
   document.body.classList.add('ada-dok');
+  const infoDok = tertanam ? 'bukti tertanam ditemukan' : (buktiDariDok && arsip) ? 'bukti tertanam hilang · dicek lewat arsip' : 'SHA-256 ' + dok.sha.slice(0, 16) + '…';
   $('dok').innerHTML = `<div class="dok-kartu">
     <span class="ikon">${esc(ekstensi(dok.name))}</span>
-    <div><b>${esc(dok.name)}</b><span class="mono">${ukuran(dok.bytes.length)} · ${tertanam ? 'bukti tertanam ditemukan' : 'SHA-256 ' + dok.sha.slice(0, 16) + '…'}</span></div>
+    <div><b>${esc(dok.name)}</b><span class="mono">${ukuran(dok.bytes.length)} · ${infoDok}</span></div>
     <label for="berkas" class="ganti">Ganti</label></div>`;
 }
 
@@ -147,20 +149,45 @@ async function pilihDok(f) {
 
 async function pakaiDok(nama, bytes) {
   pesan('');
-  const f = { name: nama };
-  dok = { name: nama, bytes, sha: await sha256(bytes) };
-  const lama = tertanam; tertanam = null;
+  const dokIni = dok = { name: nama, bytes, sha: await sha256(bytes) };
+  tertanam = null;
+  let tautanDok = null;
+  const ituDocx = /\.docx$/i.test(nama);
+  const ituPdf = !ituDocx && (/\.pdf$/i.test(nama) || new TextDecoder('latin1').decode(bytes.subarray(0, 5)) === '%PDF-');
   try {
-    if (/\.docx$/i.test(f.name)) tertanam = await bacaDocx(bytes);
-    else if (/\.pdf$/i.test(f.name) || new TextDecoder('latin1').decode(bytes.subarray(0, 5)) === '%PDF-') tertanam = await bacaPdf(bytes);
-  } catch (err) { pesan(err.message); }
-  if (tertanam) { bukti = tertanam.bukti; pk = unb64(bukti.publicKey); }
-  // Kartu QR hanya untuk bukti dari tautan; berkas dengan bukti lain menggantikannya.
-  if (tertanam && buktiKartu && !$('kartu-qr').hidden) {
-    if (tertanam.bukti.signature !== buktiKartu.signature) $('kartu-qr').hidden = true;
-    else kartuQR(); // bukti sama, dan berkas ini membawa kunci publiknya: perbarui status kartu
+    if (ituDocx) tertanam = await bacaDocx(bytes) ?? (tautanDok = await cariTautanDocx(bytes), null);
+    else if (ituPdf) tertanam = await bacaPdf(bytes) ?? (tautanDok = await cariTautanPdf(bytes), null);
+  } catch (err) { if (dok !== dokIni) return; pesan(err.message); }
+  if (dok !== dokIni) return;
+
+  if (tertanam) {
+    bukti = tertanam.bukti; pk = unb64(bukti.publicKey); arsip = null; buktiDariDok = true;
+    // Kartu QR hanya untuk bukti dari tautan; berkas dengan bukti lain menggantikannya.
+    if (buktiKartu && !$('kartu-qr').hidden) {
+      if (tertanam.bukti.signature !== buktiKartu.signature) $('kartu-qr').hidden = true;
+      else kartuQR(); // bukti sama, dan berkas ini membawa kunci publiknya: perbarui status kartu
+    }
+  } else if (tautanDok) {
+    if (arsip?.id === tautanDok.id && bukti && pk) {
+      if (!kLink) kLink = tautanDok.k;
+    } else {
+      if (buktiDariDok) { bukti = null; pk = null; arsip = null; kLink = null; }
+      tampilDok();
+      segel.atur(null, 'proses'); pesan('Mengambil bukti dari arsip…');
+      try {
+        const a = await ambil(tautanDok.id, tautanDok.k);
+        if (dok !== dokIni) return;
+        bukti = a.bukti; pk = a.publicKey; kLink = tautanDok.k; arsip = { id: tautanDok.id }; buktiDariDok = true;
+        if (buktiKartu && !$('kartu-qr').hidden && bukti.signature !== buktiKartu.signature) $('kartu-qr').hidden = true;
+      } catch (err) {
+        if (dok !== dokIni) return;
+        segel.atur(null, 'redup');
+        return pesan('Bagian bukti di berkas ini sudah terhapus, dan arsip tidak bisa dihubungi: ' + err.message);
+      }
+    }
+  } else if (buktiDariDok) {
+    bukti = null; pk = null; arsip = null; kLink = null; buktiDariDok = false;
   }
-  else if (!tertanam && lama) { bukti = null; pk = null; } // berkas ini tanpa bukti; bukti lama berasal dari berkas sebelumnya
   tampilDok();
   periksa();
 }
@@ -192,7 +219,7 @@ async function pilihBukti(f, sudah = null) {
     const b = sudah ?? JSON.parse(await f.text());
     if (!b.manifest || !b.signature) throw Error('Ini bukan paket tanda tangan Segel.');
     canonical(b.manifest);
-    bukti = b; tertanam = null; arsip = null; if (b.publicKey) pk = unb64(b.publicKey);
+    bukti = b; tertanam = null; arsip = null; buktiDariDok = false; if (b.publicKey) pk = unb64(b.publicKey);
     $('kartu-qr').hidden = true;
     periksa();
   } catch (err) { pesan(err.message); }
@@ -216,7 +243,7 @@ $('tautan').oninput = async () => {
     idTerakhir = id; pesan('Mengambil bukti dari arsip…');
     try {
       const a = await ambil(id, kLink);
-      bukti = a.bukti; pk = a.publicKey; tertanam = null; arsip = { id };
+      bukti = a.bukti; pk = a.publicKey; tertanam = null; arsip = { id }; buktiDariDok = false;
       kartuQR();
       return periksa();
     } catch (err) {
@@ -225,7 +252,7 @@ $('tautan').oninput = async () => {
       pesan(err.message + ' Memakai tanda tangan dari QR.');
     }
   }
-  try { bukti = dariTautan(t); tertanam = null; arsip = null; kartuQR(); periksa(); } catch (err) { pesan(err.message); }
+  try { bukti = dariTautan(t); tertanam = null; arsip = null; buktiDariDok = false; kartuQR(); periksa(); } catch (err) { pesan(err.message); }
 };
 
 // Kartu "Dokumen bertanda tangan" untuk QR: semua datanya sudah ada di manifest, jadi dokumen tidak perlu disimpan.
@@ -234,7 +261,7 @@ let buktiKartu = null;
 async function kartuQR() {
   const m = bukti.manifest, b = bukti, k = pk;
   buktiKartu = b;
-  const tanggal = new Date(m.at).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
+  const tanggal = waktuLokal(m.at);
   const id = await identitas(b);
   if (bukti !== b) return;
   $('qr-ikon').textContent = ekstensi(id.nama);
@@ -259,7 +286,7 @@ $('berkas-kunci').onchange = async e => {
     pk = unb64(j.publicKey); if (!$('kartu-qr').hidden) kartuQR(); periksa();
   } catch (err) { pesan(err.message); }
 };
-$('lagi').onclick = () => { arsip = null; idTerakhir = null; kLink = null; dok = bukti = pk = tertanam = null; $('tautan').value = ''; $('dok').innerHTML = KOSONG; $('kartu-qr').hidden = true; document.body.classList.remove('dari-qr', 'ada-dok'); periksa(); };
+$('lagi').onclick = () => { arsip = null; idTerakhir = null; kLink = null; buktiDariDok = false; dok = bukti = pk = tertanam = null; $('tautan').value = ''; $('dok').innerHTML = KOSONG; $('kartu-qr').hidden = true; document.body.classList.remove('dari-qr', 'ada-dok'); periksa(); };
 
 function kartu(kelas, judul, rinci) {
   $('kartu-cap').innerHTML = cap(kelas === 'tolak' ? 'retak' : '');
@@ -292,6 +319,7 @@ async function periksa() {
   if (ini !== giliran) return;
 
   const sig = unb64(bukti.signature);
+  const waktuTtd = new Date(m.at), waktuCek = new Date();
   const gagal = r.signatureValid === false || r.fileMatches === false;
   if (gagal) {
     segel.atur(sig, 'retak'); nyalakan('tolak'); kartu('tolak', 'Ditolak', 'segel retak');
@@ -300,7 +328,7 @@ async function periksa() {
       : `Tanda tangan ini tidak sah karena terdapat perubahan pada dokumen setelah ditandatangani, sehingga penanda tangan (${id.siapa}) tidak memiliki tanggung jawab apa pun atas dokumen ini.`);
   } else {
     segel.atur(sig, 'utuh'); nyalakan('sah'); kartu('sah', 'Sah', 'dokumen utuh');
-    pesan(`Ditandatangani ${id.siapa} pada ${new Date(m.at).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })}. Isinya masih sama seperti saat ditandatangani.`);
+    pesan(`Ditandatangani ${id.siapa}. Tidak ada perubahan pada dokumen sejak ${waktuLokal(waktuTtd)} sampai diperiksa pada ${waktuLokal(waktuCek)}.`);
   }
   if (matchMedia('(max-width: 920px)').matches) {
     $('kanvas').closest('.kerja-kanan').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
@@ -312,7 +340,7 @@ async function periksa() {
       ${baris(r.fileMatches, 'Isi dokumen utuh', r.fileMatches ? (profil ? 'bukti tertanam cocok' : 'SHA-256 sama') : 'isi berubah')}
     </ul>
     <div><h4>Penanda tangan</h4><p>${id.data ? `<span class="nomor-kartu">${esc(id.data.nik.replace(/\*/g, '•'))}</span><br>${esc(id.data.nama)}` : esc(id.penanda)}</p></div>
-    <div><h4>Waktu</h4><p>${esc(new Date(m.at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }))}</p></div>
+    <div><h4>Waktu</h4><p>${!gagal ? `Ditandatangani ${esc(waktuLokal(waktuTtd, 'short'))}<br><span class="mono">Diperiksa utuh ${esc(waktuLokal(waktuCek, 'short'))}</span>` : esc(waktuLokal(waktuTtd, 'short'))}</p></div>
     <div><h4>Dokumen asli</h4><p>${esc(id.nama)}</p></div>
     <div><h4>Sidik jari kunci</h4><p class="mono">${shortFp(r.fingerprint)} …</p></div>
     ${id.data?.bukti && !gagal ? `<form class="cek-nik" id="cek-nik"><h4>Buktikan NIK penanda tangan</h4>

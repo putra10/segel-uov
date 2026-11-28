@@ -95,6 +95,9 @@ export function pasangShell() {
 
 // Utilitas kecil yang dipakai halaman aplikasi.
 export const ukuran = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1).replace('.', ',') + ' KB' : (n / 1048576).toFixed(1).replace('.', ',') + ' MB';
+export const waktuLokal = (d, bulan = 'long') => new Date(d).toLocaleString('id-ID', {
+  day: 'numeric', month: bulan, year: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short',
+});
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export function unduh(nama, isi, tipe = 'application/octet-stream') {
   const u = URL.createObjectURL(new Blob([isi], { type: tipe })), a = document.createElement('a');

@@ -1,7 +1,9 @@
 // node test-segel.mjs: cek mesin UOV nyata + format bukti.
 import assert from 'node:assert/strict';
+import zlib from 'node:zlib';
 import * as uov from './js/uov.mjs';
-import { signFile, check, toToken, fromToken, unb64, kunciAcak, buka, tutup, identitasBaru, cocokNik, samarkanNik } from './js/protocol.mjs';
+import { signFile, check, toToken, fromToken, b64, unb64, kunciAcak, buka, tutup, identitasBaru, cocokNik, samarkanNik } from './js/protocol.mjs';
+import { bacaPdf, cariTautanPdf } from './js/pdf.mjs';
 
 assert.equal(uov.PK_BYTES, 412160); assert.equal(uov.SIG_BYTES, 96);
 const keys = uov.generateKeyPair(), other = uov.generateKeyPair();
@@ -76,3 +78,33 @@ r = await check({ ...v1, publicKey: pk, fileBytes: file });
 assert.deepEqual([r.signatureValid, r.fileMatches], [true, true], 'manifest v1 lama');
 assert.equal(await buka(v1.manifest.signer, null), 'Bob');
 console.log('ok: dokumen lama (v1) tetap sah');
+
+// Deteksi tautan QR & objek bukti PDF saat editor menulis ulang berkas (tanpa jaringan).
+const idUji = 'AbCdEfGhIjKlMnOpQrSt01', kUji = 'ZyXwVuTsRqPoNmLkJiHg23';
+const urlUji = `https://segel-uov.vercel.app/verifikasi/#a=${idUji}&k=${kUji}`;
+const enc = new TextEncoder();
+
+const pdfBiasa = enc.encode(`%PDF-1.4\n1 0 obj<< /Type /Action /S /URI /URI (${urlUji}) >>endobj\n%%EOF`);
+assert.deepEqual(await cariTautanPdf(pdfBiasa), { id: idUji, k: kUji }, 'PDF ASCII /URI');
+
+const utf16Hex = 'FEFF' + [...urlUji].map(c => c.charCodeAt(0).toString(16).padStart(4, '0')).join('');
+const pdfHex = enc.encode(`%PDF-1.4\n1 0 obj<< /Type /Action /S /URI /URI <${utf16Hex}> >>endobj\n%%EOF`);
+assert.deepEqual(await cariTautanPdf(pdfHex), { id: idUji, k: kUji }, 'PDF UTF-16BE hex /URI');
+
+const kompr = zlib.deflateSync(enc.encode(`1 0 obj<< /Type /Action /S /URI /URI (${urlUji}) >>endobj`));
+const pdfObjStm = Buffer.concat([
+  Buffer.from(`%PDF-1.5\n5 0 obj<< /Type /ObjStm /Filter /FlateDecode /Length ${kompr.length} >>\r\nstream\r\n`),
+  kompr,
+  Buffer.from('\r\nendstream\r\nendobj\r\n%%EOF'),
+]);
+assert.deepEqual(await cariTautanPdf(pdfObjStm), { id: idUji, k: kUji }, 'PDF /FlateDecode /ObjStm');
+
+assert.equal(await cariTautanPdf(enc.encode('%PDF-1.4\n1 0 obj<< /Type /Catalog >>endobj\n%%EOF')), null, 'PDF polos tanpa tautan Segel');
+
+const buktiPdf = { ...p2, manifest: { ...p2.manifest, profil: 'pdf-v1' } };
+const isiBukti = b64(enc.encode(JSON.stringify(buktiPdf)));
+const pdfTanpaKomentar = enc.encode(`%PDF-1.4\n9 0 obj\n<< /Type /SegelBukti /Length ${isiBukti.length} >>\nstream\n${isiBukti}\nendstream\nendobj\n%%EOF`);
+const hasilPdf = await bacaPdf(pdfTanpaKomentar);
+assert.equal(hasilPdf?.isiCocok, false, 'objek /Type /SegelBukti tanpa komentar penanda terdeteksi berubah');
+assert.equal(hasilPdf?.bukti?.signature, buktiPdf.signature);
+console.log('ok: ekstraksi tautan QR & deteksi rewrite PDF (ASCII, UTF-16 hex, FlateDecode ObjStm, SegelBukti)');

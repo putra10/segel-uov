@@ -48,22 +48,22 @@ flowchart TD
     B -->|Tanda tangani| D[Isi nama dan NIK]
     B -->|Periksa| L{Apa yang<br/>diterima?}
 
-    D --> F[Pilih dokumen]
+    D --> F["Pilih dokumen<br/>(PDF: atur posisi QR di<br/>pratinjau halaman)"]
     F --> G["Klik Segel dokumen.<br/>Pasangan kunci UOV baru<br/>dibuat, dipakai sekali,<br/>lalu kunci privatnya dihapus"]
     G --> G2["NIK diubah jadi<br/>NIK tersamar dan<br/>bukti Argon2, NIK<br/>lengkap dibuang"]
     G2 --> H{Jenis<br/>dokumen}
-    H -->|DOCX,<br/>opsi QR aktif| I["Unduh DOCX bertanda<br/>tangan. QR + bukti UOV<br/>ada di dalam berkas,<br/>bukti dikunci dengan k<br/>lalu disimpan ke arsip"]
-    H -->|PDF,<br/>opsi aktif| J["Unduh PDF bertanda<br/>tangan. Lembar tanda<br/>tangan + QR + bukti di<br/>dalam berkas, bukti<br/>dikunci dengan k lalu<br/>disimpan ke arsip"]
+    H -->|DOCX,<br/>opsi QR aktif| I["Unduh DOCX bertanda<br/>tangan. Cap footer + QR +<br/>bukti UOV di dalam berkas,<br/>bukti dikunci dengan k lalu<br/>disimpan ke arsip"]
+    H -->|PDF,<br/>opsi aktif| J["Unduh PDF bertanda<br/>tangan. Cap footer + QR +<br/>bukti UOV di dalam berkas,<br/>bukti dikunci dengan k lalu<br/>disimpan ke arsip"]
     H -->|Berkas lain, atau<br/>opsi dimatikan| K["Unduh paket tanda<br/>tangan (.json), bagikan<br/>bersama dokumen asli"]
     K --> K2["Opsional: Simpan bukti<br/>ke arsip dan buat QR"]
 
-    L -->|DOCX/PDF<br/>dari Segel| M["Taruh berkasnya.<br/>Bukti di dalamnya<br/>dibaca otomatis"]
+    L -->|DOCX/PDF<br/>dari Segel| M["Taruh berkasnya.<br/>Bukti tertanam dibaca<br/>otomatis (jika terhapus editor,<br/>diambil lewat tautan QR)"]
     L -->|Dokumen +<br/>paket .json| N["Buka Opsi lanjutan,<br/>impor paket, lalu taruh<br/>dokumen aslinya"]
     L -->|HP Android,<br/>Segel terpasang| S["Buka file, ketuk<br/>Bagikan, pilih Segel.<br/>File langsung diperiksa"]
     L -->|QR| R1["Pindai atau klik QR.<br/>Bukti dibuka dengan k<br/>dari QR, kunci publik<br/>diambil dari arsip dan<br/>dicocokkan sidik jarinya"]
     R1 --> R3["Kartu SAH: nama penanda<br/>tangan dan waktu"]
     R3 --> R2["Untuk memastikan salinan<br/>tidak berubah, taruh<br/>file yang dipegang"]
-    M --> P["Lihat hasil: Sah, atau<br/>Ditolak karena terdapat<br/>perubahan pada dokumen"]
+    M --> P["Lihat hasil: Sah (rentang<br/>waktu utuh di zona waktu<br/>perangkat), atau Ditolak<br/>karena ada perubahan"]
     N --> P
     S --> P
     R2 --> P
@@ -71,7 +71,7 @@ flowchart TD
 
 Kalau bagan di atas tidak tampil, buka versi gambarnya: [docs/alur.png](docs/alur.png).
 
-Catatan untuk jalur QR: QR hanya muat sekitar 3 KB, sedangkan kunci publik UOV 412 KB. Karena itu QR berisi ID arsip dan kunci dokumen k (dan σ). Bukti di arsip dibuka dengan k, lalu kunci publiknya diambil dari arsip. Kalau arsip tidak bisa dihubungi, penerima bisa memuat file kunci publik lewat Opsi lanjutan.
+Catatan untuk jalur QR: QR hanya muat sekitar 3 KB, sedangkan kunci publik UOV 412 KB. Karena itu QR berisi ID arsip dan kunci dokumen k (dan σ pada QR di layar; QR di dalam PDF dan DOCX cukup memuat ID arsip dan k). Bukti di arsip dibuka dengan k, lalu kunci publiknya diambil dari arsip. Kalau arsip tidak bisa dihubungi, penerima bisa memuat file kunci publik lewat Opsi lanjutan.
 
 ### Bagikan ke Segel (Android)
 
@@ -94,7 +94,7 @@ flowchart TD
         H5["Tentang<br/>about/"]
     end
 
-    SH["shell.mjs + titik.mjs<br/>kepala, kaki, menu, tema, cap titik"]
+    SH["shell.mjs + titik.mjs<br/>kepala, kaki, menu, tema,<br/>waktu lokal, cap titik"]
     KE["kerja.mjs<br/>Web Worker"]
     TY["uov-toy.mjs<br/>UOV kecil di F7"]
     AR["arsip.mjs<br/>klien arsip"]
@@ -102,15 +102,16 @@ flowchart TD
     A2["argon2.mjs<br/>bukti NIK (Argon2id)"]
 
     subgraph Bukti["Lapisan bukti"]
-        DX["docx.mjs<br/>bukti + QR di DOCX"]
-        PD["pdf.mjs<br/>bukti di PDF"]
+        DX["docx.mjs<br/>cap footer, tag [QR],<br/>bukti + ekstraksi tautan"]
+        PD["pdf.mjs<br/>cap footer (TNR / PJS),<br/>posisi QR, bukti + ekstraksi tautan"]
         PR["protocol.mjs<br/>manifest, cek, token QR,<br/>NIK tersamar"]
         DX --> PR
         PD --> PR
     end
 
+    AS["font/ + ikon/<br/>Plus Jakarta Sans, logo Segel"]
     SB[("Supabase<br/>segel_arsip: manifest<br/>terkunci dengan k<br/>segel/kunci: kunci publik")]
-    CDN["cdnjs<br/>JSZip, pdf-lib, qrcode-generator"]
+    CDN["CDN (cdnjs + jsDelivr)<br/>JSZip, pdf-lib, fontkit,<br/>pdf.js, qrcode-generator"]
 
     Halaman --> SH
     H1 --> KE
@@ -124,7 +125,10 @@ flowchart TD
     PR --> UV
     PR --> A2
     AR --> SB
+    PD --> AS
+    DX --> AS
     Bukti -.-> CDN
+    H2 -.-> CDN
 ```
 
 Kalau bagan di atas tidak tampil, buka versi gambarnya: [docs/arsitektur.png](docs/arsitektur.png).
@@ -134,7 +138,7 @@ Pembagian tugasnya:
 - `uov.mjs` adalah satu-satunya tempat matematika UOV yang sebenarnya. Isinya `generateKeyPair`, `sign`, dan `verify`. Modul ini tidak tahu apa-apa soal dokumen, QR, atau tampilan.
 - `protocol.mjs` mengubah dokumen menjadi pesan M yang ditandatangani (manifest), lalu memeriksa hasilnya.
 - `kerja.mjs` menjalankan `uov.mjs` di Web Worker. Membuat kunci butuh waktu, dan worker mencegah halaman macet selama itu.
-- `docx.mjs` dan `pdf.mjs` menyisipkan bukti ke dalam berkas, jadi DOCX/PDF bertanda tangan bisa diperiksa tanpa file lain.
+- `docx.mjs` dan `pdf.mjs` menyematkan cap ringkas berlogo Segel, QR, dan bukti ke dalam berkas, serta memulihkan tautan QR arsip (`cariTautanDocx`, `cariTautanPdf`) jika berkas ditulis ulang oleh editor luar, sehingga DOCX/PDF bertanda tangan tetap terverifikasi atau terdeteksi perubahannya.
 - `uov-toy.mjs` adalah UOV yang sama dengan angka kecil (𝔽₇, 6 variabel) untuk halaman Cara kerja.
 
 ## Cara UOV bekerja di kode ini
@@ -385,12 +389,12 @@ Pemeriksaan (`check`) menghasilkan dua baris yang tampil di halaman Periksa:
 | Tanda tangan UOV sah | `uov.verify(M, σ, pk)` dan sidik jari pk sama dengan `key` di manifest |
 | Isi dokumen utuh | SHA-256 berkas yang diterima sama dengan `sha256` di manifest |
 
-Kalau isi dokumen berubah, halaman Periksa menampilkan: "Tanda tangan ini tidak sah karena terdapat perubahan pada dokumen setelah ditandatangani, sehingga penanda tangan tidak memiliki tanggung jawab apa pun atas dokumen ini."
+Kalau isi dokumen utuh dan tanda tangan sah, halaman Periksa menampilkan rentang waktu tidak ada perubahan dari waktu tanda tangan hingga waktu pemeriksaan dalam zona waktu perangkat pemeriksa (`waktuLokal` di `shell.mjs`, misalnya WIB, WITA, atau WIT). Kalau isi dokumen berubah, halaman Periksa menampilkan: "Tanda tangan ini tidak sah karena terdapat perubahan pada dokumen setelah ditandatangani, sehingga penanda tangan tidak memiliki tanggung jawab apa pun atas dokumen ini."
 
 Untuk DOCX dan PDF, `sha256` di manifest dihitung sedikit berbeda, supaya bukti bisa disimpan di dalam berkas itu sendiri:
 
-- DOCX (`docx.mjs`): hash dari semua bagian paket DOCX, kecuali bagian bukti (`customXml/segel-bukti.xml`) dan gambar QR (`word/media/segel-qr.gif`). QR baru bisa dibuat setelah σ ada, jadi gambarnya dikecualikan. Paragraf yang menampilkan QR tetap ikut di-hash.
-- PDF (`pdf.mjs`): hash dari seluruh byte PDF sebelum bukti ditempel sebagai pembaruan inkremental. QR di lembar tanda tangan digambar sebelum hash dihitung, jadi isinya hanya ID arsip dan k (tanpa σ), dan bisa diklik di penampil PDF.
+- DOCX (`docx.mjs`): menyematkan cap footer ringkas (logo Segel dan dua baris keterangan berfont Times New Roman) di akhir dokumen, serta mengganti placeholder `[QR]` atau `{{QR}}` di ruang tanda tangan dengan gambar QR klik-able (atau menaruh QR di sisi kanan footer jika placeholder tidak ada). Hash dihitung atas semua bagian paket DOCX (termasuk logo dan tabel cap), kecuali `customXml/segel-bukti.xml` dan `word/media/segel-qr.gif`. Jika editor DOCX menghapus `customXml/segel-bukti.xml` saat menyimpan ulang, `cariTautanDocx` mengambil tautan QR dari relasi/XML dokumen sehingga berkas editan tetap terdeteksi berubah.
+- PDF (`pdf.mjs`): menyematkan cap footer ringkas di margin bawah halaman terakhir (logo vektor Segel dan dua baris keterangan dalam Times New Roman jika PDF dominan memakai Times, atau subset Plus Jakarta Sans jika memakai font lain seperti Arial/Helvetica; halaman baru hanya dibuat bila halaman terakhir diputar atau terlalu kecil) dan menggambar QR vektor klik-able pada koordinat yang dipilih di pratinjau halaman `/tandatangani/` (otomatis diarahkan ke atas nama penanda tangan lewat `pdf.js`, atau di kanan footer). Semua itu digambar sebelum `sha256` dihitung, lalu `/Type /SegelBukti` ditempel sebagai pembaruan inkremental. Jika editor PDF menulis ulang berkas sampai penanda komentar terhapus, `bacaPdf` dan `cariTautanPdf` (termasuk di dalam stream `/FlateDecode`) tetap menangkap buktinya sehingga halaman Periksa menolaknya.
 
 Token QR berisi manifest dan σ, tanpa kunci publik. Kunci publik UOV (412.160 byte) jauh lebih besar dari kapasitas QR (sekitar 3 KB). Isinya juga tidak bisa dikompres, karena entropinya penuh, 4 bit per elemen GF(16). Karena itu QR memuat sidik jarinya, dan kunci publik diambil dari arsip lalu dicocokkan dengan sidik jari itu.
 
@@ -442,18 +446,19 @@ verifikasi/             Halaman Periksa
 cara-kerja/             Halaman Cara kerja (+ cara-kerja.css)
 about/                  Halaman Tentang
 foto/                   foto museum untuk Beranda dan Tentang (lihat Desain dan foto)
+font/                   Plus Jakarta Sans (Regular dan Bold) untuk footer PDF non-Times
 *.html di akar          pengalih ke folder halaman (mis. verifikasi.html -> verifikasi/)
 css/segel.css           gaya bersama
 js/uov.mjs              UOV atas GF(16): generateKeyPair, sign, verify
 js/protocol.mjs         manifest, check, token QR, sidik jari, NIK tersamar
 js/argon2.mjs           Argon2id untuk bukti NIK (hash-wasm 4.13.0, MIT)
 js/kerja.mjs            Web Worker yang menjalankan uov.mjs
-js/docx.mjs             bukti dan QR di dalam DOCX
-js/pdf.mjs              lembar tanda tangan dan bukti di dalam PDF
+js/docx.mjs             cap footer, tag [QR], bukti, dan ekstraksi tautan di DOCX
+js/pdf.mjs              cap footer (TNR/PJS), posisi QR, bukti, dan ekstraksi tautan di PDF
 js/arsip.mjs            klien arsip Supabase
 js/uov-toy.mjs          UOV kecil di F7 untuk Cara kerja
 js/titik.mjs            cap titik dari σ (Beranda, Tanda tangani, Periksa, Cara kerja)
-js/shell.mjs            kepala, kaki, menu, tema, QR PNG
+js/shell.mjs            kepala, kaki, menu, tema, waktu lokal, QR PNG
 supabase/segel.sql      tabel, fungsi, dan aturan akses arsip
 test-segel.mjs          uji UOV nyata dan format bukti
 test-toy.mjs            uji UOV kecil

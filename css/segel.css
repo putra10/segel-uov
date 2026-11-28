@@ -390,3 +390,13 @@ html:not(.gelap) #lampu { mix-blend-mode: multiply; }
 html:not(.gelap) #lampu.sah { --lampu: oklch(0.85 0.12 150 / .55); --lampu-sinar: oklch(0.85 0.12 150 / .22); }
 html:not(.gelap) #lampu.tolak { --lampu: oklch(0.8 0.13 27 / .55); --lampu-sinar: oklch(0.8 0.13 27 / .22); }
 @media (prefers-reduced-motion: reduce) { #lampu { transition: none; } }
+
+/* Pratinjau penempatan QR di halaman Tanda tangani */
+.petunjuk-kecil { margin: 6px 0 0 24px; font-size: 13px; color: var(--redup); }
+.letak-wadah { margin-top: 14px; padding: 12px; border: 1px solid var(--garis-kuat); border-radius: var(--radius); background: var(--permukaan); max-width: 344px; }
+.letak-kepala { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; font-size: 13px; color: var(--redup); }
+.letak-nav { display: inline-flex; align-items: center; gap: 6px; font: 400 12px var(--huruf-mono); }
+.letak-nav button { border: 1px solid var(--garis-kuat); border-radius: 6px; background: var(--latar); color: var(--tinta); padding: 1px 7px; cursor: pointer; font: inherit; }
+.panggung-pdf { position: relative; width: 100%; max-width: 320px; border: 1px solid var(--garis); border-radius: 6px; overflow: hidden; cursor: crosshair; touch-action: none; user-select: none; background: #fff; }
+.panggung-pdf canvas { display: block; width: 100%; height: auto; pointer-events: none; }
+.pin-qr { position: absolute; aspect-ratio: 1 / 1; border: 1.5px solid var(--aksen); background: color-mix(in oklch, var(--aksen) 14%, #fff 86%); border-radius: 3px; display: grid; place-items: center; font: 600 9px var(--huruf-mono); color: var(--aksen); pointer-events: none; box-shadow: 0 2px 6px rgb(0 0 0 / .16); }
