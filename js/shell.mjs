@@ -61,7 +61,7 @@ export function pasangShell() {
     </div></nav>`);
   document.body.insertAdjacentHTML('beforeend', `
     <footer class="kaki"><div class="wadah">
-      <p><b>Segel</b>, prototipe tanda tangan dokumen dengan UOV.<br>Tugas Pemodelan Matematika, Kelompok 3B, Departemen Matematika FMIPA UI, 2026. Dosen fasilitator: Muhammad Imran, Ph.D.</p>
+      <p><b>Segel</b>, prototipe tanda tangan dokumen dengan UOV.<br>Tugas Pemodelan Matematika, Kelompok 3B, Departemen Matematika FMIPA UI, 2026.</p>
       <nav aria-label="Navigasi kaki halaman">${semua}</nav>
     </div></footer>`);
 

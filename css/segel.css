@@ -235,6 +235,8 @@ p, li, dd { text-wrap: pretty; }
 .tanya summary::after { content: "+"; color: var(--samar); font-weight: 400; }
 .tanya details[open] summary::after { content: "−"; }
 .tanya details p { margin: 0; padding: 0 0 20px; max-width: 680px; color: var(--redup); }
+.tanya .legenda { margin: -8px 0 0; padding: 0 0 20px 20px; color: var(--redup); }
+.tanya .legenda b { display: inline-block; width: 1.4em; font-family: var(--huruf-mono); color: var(--tinta); font-weight: 500; }
 
 /* ---------- Tanda tangani dan Periksa ---------- */
 .kerja { padding: 56px 0 72px; }
@@ -378,4 +380,4 @@ p, li, dd { text-wrap: pretty; }
 .cek-nik h4 { flex-basis: 100%; margin: 0; }
 .cek-nik input { font: inherit; font-variant-numeric: tabular-nums; letter-spacing: .06em; padding: 8px 10px; width: 14em; border: 1px solid var(--garis); border-radius: 6px; background: transparent; color: inherit; }
 /* NIK tersamar ditampilkan seperti nomor kartu: huruf monospace, grup 4 digit berjarak. */
-.nomor-kartu { font-family: var(--huruf-mono, ui-monospace, monospace); font-size: 1.1em; letter-spacing: .14em; word-spacing: .3em; }
+.nomor-kartu { font-family: var(--huruf-mono, ui-monospace, monospace); font-size: 1.1em; letter-spacing: .14em; word-spacing: .3em; white-space: nowrap; }

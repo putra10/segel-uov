@@ -281,14 +281,74 @@ Manifest ditulis dengan urutan kunci yang tetap (fungsi `canonical`), dan byte h
 
 ### Nama dan NIK penanda tangan
 
-NIK lengkap tidak pernah disimpan, baik di file, QR, maupun arsip. Saat menyegel, browser mengubahnya menjadi:
+NIK lengkap tidak pernah disimpan, baik di file, QR, maupun arsip. Saat menyegel, browser mengubahnya menjadi dua hal:
 
-- **NIK tersamar** dengan posisi tetap `*PK* *C** ***Y ***S`, misalnya `3271150395120001` menjadi `*27* *5** ***2 ***1`. Yang tampil: digit ke-2 provinsi, digit ke-1 kota, digit ke-2 kecamatan, digit terakhir tahun lahir, dan digit terakhir nomor urut. Tanggal, bulan, dan jenis kelamin tidak pernah tampil. Posisinya sama di semua dokumen, sehingga mengumpulkan banyak dokumen dari orang yang sama tidak membuka digit lain.
-- **Bukti NIK**: Argon2id(NIK, salt acak 128 bit), 64 MB, 3 putaran, sekitar 0,3 detik per hitungan. Salt baru untuk setiap dokumen, jadi dua dokumen dari orang yang sama tidak bisa dihubungkan lewat hash ini.
+- **NIK tersamar** dengan posisi tetap `*PK* *C** ***Y ***S`:
+  - `P` angka kedua kode provinsi
+  - `K` angka pertama kode kota/kabupaten
+  - `C` angka kedua kode kecamatan
+  - `Y` angka terakhir tahun lahir
+  - `S` angka terakhir nomor urut
 
-Isian `signer` di manifest v3 berisi `{ nama, nik (tersamar), bukti: { kdf, salt, hash } }`. Halaman Periksa menampilkan nama dan NIK tersamar. Bila ada sengketa, NIK lengkap bisa dimasukkan di "Buktikan NIK penanda tangan": hash dihitung ulang di browser dan hanya cocok untuk NIK yang dipakai saat menandatangani (fungsi `identitasBaru` dan `cocokNik` di `protocol.mjs`, Argon2 dari hash-wasm di `js/argon2.mjs`).
+  Tanggal, bulan, dan jenis kelamin (tanggal lahir perempuan ditambah 40) tidak pernah tampil. Posisinya sama di semua dokumen, sehingga mengumpulkan banyak dokumen dari orang yang sama tidak membuka angka lain.
+- **Bukti NIK**: sidik jari Argon2id dari NIK lengkap, dijelaskan di bagian berikut.
 
-Batasnya: dengan 5 digit terlihat, menebak NIK dari bukti butuh sekitar 1,6 tahun pada satu komputer. Orang yang sudah tahu tanggal lahir dan wilayah seseorang cukup mencoba sekitar 1.000 nomor urut, jadi bisa memastikan dugaannya dalam belasan menit.
+Isian `signer` di manifest v3 berisi `{ nama, nik (tersamar), bukti: { kdf, salt, hash } }`. Halaman Periksa menampilkan nama dan NIK tersamar.
+
+### Bukti NIK dengan Argon2
+
+**Masalahnya.** NIK tersamar tidak unik: lima angka yang sama dimiliki banyak orang. Untuk sengketa ("benarkah dokumen ini ditandatangani dengan NIK saya?"), perlu sesuatu yang hanya cocok dengan satu NIK, tanpa menyimpan NIK itu sendiri. Itulah gunanya sidik jari (hash) dari NIK lengkap.
+
+**Kenapa bukan SHA-256 biasa.** Hash biasa memang tidak bisa dibalik, tetapi NIK bisa *ditebak*. Strukturnya sempit:
+
+| Bagian NIK | Kemungkinan |
+|---|---|
+| Kode wilayah (provinsi, kota, kecamatan) | sekitar 7.000 |
+| Tanggal lahir (termasuk +40 untuk perempuan) | sekitar 73.000 |
+| Nomor urut | 1 sampai 9.999 |
+| **Total** | **sekitar 5 × 10¹²** |
+
+Lima angka yang tampil memotongnya menjadi sekitar 5 × 10⁷ calon. Penyerang cukup menghitung hash setiap calon dan membandingkannya. SHA-256 bisa dihitung miliaran kali per detik di GPU, jadi NIK ketemu dalam hitungan detik.
+
+**Argon2id membuat setiap tebakan mahal.** Argon2 adalah fungsi hash yang sengaja dibuat lambat dan boros memori: setiap hitungan harus mengisi blok memori besar lalu membacanya ulang berkali-kali dalam urutan yang bergantung pada isinya. Argon2 memenangi Password Hashing Competition 2015 dan dibakukan di RFC 9106. Varian **id** menggabungkan Argon2i (tahan serangan side-channel) dan Argon2d (tahan GPU). Memori adalah penghambatnya: GPU punya ribuan inti, tetapi memori per inti kecil, jadi tidak bisa menjalankan banyak tebakan sekaligus.
+
+Parameter di Segel (`ARGON` di `protocol.mjs`):
+
+| Parameter | Nilai | Artinya |
+|---|---|---|
+| `memorySize` | 65.536 KiB (64 MB) | memori per hitungan |
+| `iterations` | 3 | berapa kali memori itu dilewati |
+| `parallelism` | 1 | satu jalur |
+| `hashLength` | 32 byte | panjang sidik jari |
+| salt | 16 byte acak | baru untuk setiap dokumen |
+
+Satu hitungan butuh sekitar 0,3 detik di laptop. Label `kdf: "argon2id-m64-t3"` ikut disimpan, jadi parameternya bisa dinaikkan nanti tanpa merusak dokumen lama.
+
+**Saat menandatangani** (`identitasBaru`):
+
+1. Pengguna mengisi nama dan NIK lengkap.
+2. Browser membuat salt acak 16 byte.
+3. hash = Argon2id(NIK, salt) dengan parameter di atas.
+4. Yang disimpan hanya `{ nama, nik tersamar, bukti: { kdf, salt, hash } }`. NIK lengkap dibuang.
+
+**Saat sengketa** (`cocokNik`, kotak "Buktikan NIK penanda tangan" di halaman Periksa):
+
+1. Seseorang memasukkan NIK lengkap.
+2. Browser mengecek dulu apakah NIK itu cocok dengan pola tersamar. Kalau tidak, langsung "Tidak cocok".
+3. Browser menghitung Argon2id(NIK, salt dari bukti).
+4. Hasilnya sama dengan hash di bukti berarti "Cocok". NIK tidak dikirim ke mana pun.
+
+**Kenapa salt baru untuk setiap dokumen.** NIK yang sama menghasilkan hash yang berbeda di setiap dokumen. Akibatnya dua dokumen dari orang yang sama tidak bisa dihubungkan lewat hash, dan penyerang tidak bisa menyiapkan satu tabel tebakan untuk semua dokumen sekaligus: setiap dokumen harus ditebak dari awal.
+
+**Siapa yang bisa melihat bukti ini.** Bukti berada di dalam isian `signer`, yang dienkripsi dengan k (bagian berikut). Server tidak bisa melihatnya. Yang bisa hanya pemegang file atau QR.
+
+**Batasnya.**
+
+- Penyerang yang memegang file dan tidak tahu apa-apa tentang penanda tangan harus mencoba sekitar 5 × 10⁷ calon: berbulan-bulan sampai lebih dari setahun pada satu komputer.
+- Penyerang yang sudah tahu wilayah dan tanggal lahir seseorang tinggal mencoba sekitar 1.000 nomor urut, jadi bisa memastikan dugaannya dalam belasan menit. Bukti ini membuat NIK orang asing sulit ditebak, tetapi tidak bisa menyembunyikan NIK dari orang yang sudah hampir tahu.
+- Nama dan NIK diisi sendiri dan tidak dicocokkan dengan data kependudukan. Bukti ini hanya menunjukkan bahwa NIK yang dimasukkan sama dengan NIK yang dipakai saat menandatangani.
+
+Argon2 di browser memakai hash-wasm 4.13.0 (MIT), disalin ke `js/argon2.mjs` supaya situs tidak bergantung pada CDN.
 
 ### Identitas dan nama file terenkripsi
 
