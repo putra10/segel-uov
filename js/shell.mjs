@@ -15,12 +15,10 @@ const TAUTAN = [['tandatangani/', 'Tanda tangani'], ['verifikasi/', 'Periksa'], 
 
 export const LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" style="fill:oklch(47% 0.165 22)"/><circle cx="16" cy="16" r="8.6" fill="none" style="stroke:#fff" stroke-width="1.5" stroke-dasharray="2.1 1.7"/><circle cx="16" cy="16" r="4.3" style="fill:#fff"/></svg>`;
 
-// Cap lilin: tepi bergelombang 16 lekuk. kelas: '' (utuh), 'retak', 'proses', 'redup'.
-const TEPI = Array.from({ length: 96 }, (_, i) => {
-  const a = i / 96 * 2 * Math.PI, r = 28.5 + 1.7 * Math.cos(a * 16);
-  return `${(32 + r * Math.cos(a)).toFixed(2)} ${(32 + r * Math.sin(a)).toFixed(2)}`;
-}).join('L');
-export const cap = (kelas = '') => `<svg class="cap ${kelas}" viewBox="0 0 64 64" aria-hidden="true"><path class="lilin" d="M${TEPI}Z"/><circle class="cincin" cx="32" cy="32" r="20.5"/><path class="centang" d="M24 32.5l5.5 5.5L41 26.5"/><path class="retakan" d="M12 22l13 8-5 6 11 5-3 7 14 6"/></svg>`;
+// Tanda hasil di kartu Periksa. Utuh: lingkaran merah lak dengan centang. Retak: cincin dengan silang.
+export const cap = (kelas = '') => kelas === 'retak'
+  ? '<svg class="cap retak" viewBox="0 0 64 64" aria-hidden="true"><circle class="cincin" cx="32" cy="32" r="27"/><path class="silang" d="M23 23l18 18M41 23L23 41"/></svg>'
+  : '<svg class="cap" viewBox="0 0 64 64" aria-hidden="true"><circle class="lilin" cx="32" cy="32" r="28"/><path class="centang" d="M21 32.5l7.5 7.5L44 24.5"/></svg>';
 
 const ikonTerang = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 const ikonGelap = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';

@@ -107,12 +107,9 @@ p, li, dd { text-wrap: pretty; }
 /* ---------- Cap lilin kecil (kartu hasil Periksa) ---------- */
 .cap { width: 40px; height: 40px; flex: none; overflow: visible; }
 .cap .lilin { fill: var(--aksen); }
-.cap .cincin { fill: none; stroke: var(--aksen-tinta); stroke-opacity: .5; stroke-width: 1.4; }
-.cap .centang { fill: none; stroke: var(--aksen-tinta); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.cap .retakan { fill: none; stroke: var(--latar); stroke-width: 2.4; stroke-linejoin: round; opacity: 0; }
-.cap.retak .lilin { fill: var(--samar); }
-.cap.retak .centang { opacity: 0; }
-.cap.retak .retakan { opacity: 1; }
+.cap .centang { fill: none; stroke: var(--aksen-tinta); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.cap .cincin { fill: none; stroke: var(--redup); stroke-width: 2.5; }
+.cap .silang { fill: none; stroke: var(--tinta); stroke-width: 4; stroke-linecap: round; }
 
 /* ---------- Kaki ---------- */
 .kaki { border-top: 1px solid var(--garis); padding: 40px 0 56px; color: var(--redup); font-size: 14px; }
@@ -381,3 +378,15 @@ p, li, dd { text-wrap: pretty; }
 .cek-nik input { font: inherit; font-variant-numeric: tabular-nums; letter-spacing: .06em; padding: 8px 10px; width: 14em; border: 1px solid var(--garis); border-radius: 6px; background: transparent; color: inherit; }
 /* NIK tersamar ditampilkan seperti nomor kartu: huruf monospace, grup 4 digit berjarak. */
 .nomor-kartu { font-family: var(--huruf-mono, ui-monospace, monospace); font-size: 1.1em; letter-spacing: .14em; word-spacing: .3em; white-space: nowrap; }
+
+/* Lampu halaman Periksa: kerucut cahaya dari atas sampai kaki halaman. Hijau saat sah, merah saat ditolak. */
+#lampu { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; z-index: 50; mix-blend-mode: screen; opacity: 0; transition: opacity 1s ease;
+  background: radial-gradient(ellipse 260px 420px at var(--lx, 50%) -60px, var(--lampu) 0%, transparent 72%),
+              conic-gradient(from 166deg at var(--lx, 50%) -40px, transparent 0deg, var(--lampu-sinar) 10deg, var(--lampu-sinar) 18deg, transparent 28deg); }
+#lampu.sah { opacity: 1; --lampu: oklch(0.78 0.14 150 / .30); --lampu-sinar: oklch(0.78 0.14 150 / .09); }
+#lampu.tolak { opacity: 1; --lampu: oklch(0.62 0.21 27 / .34); --lampu-sinar: oklch(0.62 0.21 27 / .10); }
+/* Tema terang: cahaya di atas kertas terang tidak terlihat dengan screen, jadi diwarnai dengan multiply. */
+html:not(.gelap) #lampu { mix-blend-mode: multiply; }
+html:not(.gelap) #lampu.sah { --lampu: oklch(0.85 0.12 150 / .55); --lampu-sinar: oklch(0.85 0.12 150 / .22); }
+html:not(.gelap) #lampu.tolak { --lampu: oklch(0.8 0.13 27 / .55); --lampu-sinar: oklch(0.8 0.13 27 / .22); }
+@media (prefers-reduced-motion: reduce) { #lampu { transition: none; } }

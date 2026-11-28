@@ -1,12 +1,13 @@
-// Cap segel dari ~2000 titik di kanvas. Ukuran tiap titik = satu elemen GF(16) dari σ (0..15),
-// jadi bentuk halftone-nya berbeda untuk setiap tanda tangan.
-// Kondisi: 'proses' (redup berdenyut), 'utuh' (titik terbang masuk), 'retak' (terbelah di garis retak).
+// Cap segel dari ~2000 karakter ASCII di kanvas. Karakter tiap sel dipilih dari satu elemen GF(16) dari σ (0..15),
+// jadi polanya berbeda untuk setiap tanda tangan.
+// Kondisi: 'proses' (redup berdenyut), 'utuh' (karakter terbang masuk, lalu satu pita cahaya menyapu),
+// 'retak' (pecah menjadi beberapa keping dari satu titik benturan, cahaya merah bocor dari retakan).
 export function segelTitik(kanvas) {
   const ctx = kanvas.getContext('2d');
   const diam = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let S = 8.5; // jarak grid titik, px (sedikit lebih renggang di layar sempit)
   let W = 0, H = 0, R = 0, cx = 0, cy = 0, titik = [], nilai = new Uint8Array(160), kondisi = 'proses';
-  let tetikus = { x: -1e4, y: -1e4 }, terlihat = true, raf = 0, t0 = performance.now();
+  let tAtur = performance.now(), tetikus = { x: -1e4, y: -1e4 }, terlihat = true, raf = 0, t0 = performance.now();
 
   const garis = (pts) => pts.map(([x, y]) => [cx + x * R, cy + y * R]);
   function jarak(px, py, pts) {
@@ -23,15 +24,28 @@ export function segelTitik(kanvas) {
   function bangun() {
     const lama = titik; titik = [];
     const centang = garis([[-0.25, 0.01], [-0.07, 0.19], [0.27, -0.17]]);
-    const retak = garis([[-1.2, -0.8], [-0.38, -0.22], [-0.52, 0.1], [0.12, 0.3], [-0.02, 0.6], [0.95, 1.1]]);
+    // Retakan: beberapa garis bergerigi memancar dari satu titik benturan, membagi cap menjadi keping.
+    const ix = cx - R * 0.12, iy = cy - R * 0.05, SUDUT = [-1.75, -0.35, 0.85, 2.2, 3.55];
+    const sinar = SUDUT.map((a, i) => { const pts = [[ix, iy]];
+      for (let j = 1; j <= 6; j++) { const d = R * 1.4 * j / 6, z = (j % 2 ? 1 : -1) * R * 0.03 * (1 + i % 2); pts.push([ix + Math.cos(a) * d - Math.sin(a) * z, iy + Math.sin(a) * d + Math.cos(a) * z]); }
+      return pts; });
     let k = 0;
     for (let y = cy - R * 1.08; y <= cy + R * 1.08; y += S) for (let x = cx - R * 1.08; x <= cx + R * 1.08; x += S) {
       const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy), rel = d / R;
       if (d > R * (1 + 0.045 * Math.cos(16 * Math.atan2(dy, dx)))) continue; // tepi lilin bergelombang
       if (rel > 0.6 && rel < 0.675) continue;                                 // cincin
       if (jarak(x, y, centang)[0] < R * 0.07) continue;                       // centang terukir
-      const [dr, sisi] = jarak(x, y, retak), p = lama[k];
-      titik.push({ hx: x, hy: y, x: p ? p.x : x, y: p ? p.y : y, a: p ? p.a : 0, r: p ? p.r : 0, k, sisi, celah: dr < S * 1.1, fase: Math.random() * 6.283, rel });
+      let dr = Infinity, arah = 0;
+      SUDUT.forEach((a, i) => { const d = jarak(x, y, sinar[i])[0]; if (d < dr) { dr = d; arah = a; } });
+      // Keping: sektor sudut di sekitar titik benturan. Tiap keping bergeser keluar dan sedikit berputar.
+      let a = Math.atan2(y - iy, x - ix); while (a < SUDUT[0]) a += 6.283;
+      let kp = 0; while (kp < SUDUT.length - 1 && a >= SUDUT[kp + 1]) kp++;
+      const tengah = (SUDUT[kp] + (SUDUT[kp + 1] ?? SUDUT[0] + 6.283)) / 2, putar = (kp % 2 ? 1 : -1) * 0.035, geser = R * (0.06 + 0.02 * (kp % 3));
+      const rx = ix + Math.cos(putar) * (x - ix) - Math.sin(putar) * (y - iy) + Math.cos(tengah) * geser;
+      const ry = iy + Math.sin(putar) * (x - ix) + Math.cos(putar) * (y - iy) + Math.sin(tengah) * geser;
+      const kar = ['-', String.fromCharCode(92), '|', '/'][Math.round(((arah % Math.PI) + Math.PI) % Math.PI / (Math.PI / 4)) % 4];
+      const p = lama[k];
+      titik.push({ hx: x, hy: y, x: p ? p.x : x, y: p ? p.y : y, a: p ? p.a : 0, r: p ? p.r : 0, k, rx, ry, kar, celah: dr < S * 1.6, garis: dr < S * 0.55, fase: Math.random() * 6.283, rel });
       k++;
     }
   }
@@ -62,6 +76,8 @@ export function segelTitik(kanvas) {
     ctx.clearRect(0, 0, W, H);
     // Warna titik diambil dari CSS (color dan --titik-retak) supaya ikut tema terang dan gelap.
     const gaya = getComputedStyle(kanvas);
+    ctx.font = `500 ${Math.round(S * 1.2)}px "IBM Plex Mono", ui-monospace, monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const merah = gaya.color, s = (now - tAtur) / 1000;
     ctx.fillStyle = kondisi === 'retak' ? (gaya.getPropertyValue('--titik-retak').trim() || gaya.color) : gaya.color;
     for (const p of titik) {
       const v = nilai[p.k % 160] / 15;
@@ -69,18 +85,28 @@ export function segelTitik(kanvas) {
       if (kondisi === 'proses') { ta = 0.16 + 0.1 * Math.sin(t * 3 + p.fase); tr = 1.3; }
       else if (kondisi === 'redup') { ta = 0.32; tr = 1.8; } // menunggu dokumen: bayangan cap
       else if (kondisi === 'retak') {
-        const g = R * 0.055;
-        tx += p.sisi > 0 ? g : -g * 0.8; ty += p.sisi > 0 ? g * 0.45 : -g * 0.6;
-        ta = p.celah ? 0 : 0.28 + v * 0.3; tr = 0.7 + v * S * 0.3;
-      } else { ta = 0.45 + v * 0.55 - Math.max(0, p.rel - 0.9) * 2; tr = 0.7 + v * S * 0.36; }
+        if (!p.celah) { tx = p.rx; ty = p.ry; }
+        ta = p.celah ? 0 : 0.55 + v * 0.4; tr = 0.7 + v * S * 0.3;
+      } else { ta = 0.3 + v * 0.7 - Math.max(0, p.rel - 0.9) * 2; tr = 0.7 + v * S * 0.36; }
       if (adaTetikus) {
         const mx = p.x - tetikus.x, my = p.y - tetikus.y, md = Math.hypot(mx, my);
         if (md < 80 && md > 0.01) { const dorong = (80 - md) * 0.35; tx += mx / md * dorong; ty += my / md * dorong; }
       }
       p.x += (tx - p.x) * laju; p.y += (ty - p.y) * laju; p.a += (ta - p.a) * laju; p.r += (tr - p.r) * laju;
+      // Cahaya merah dari retakan: terang sesaat, lalu meredup menjadi garis tipis yang berkedip.
+      if (kondisi === 'retak' && p.garis) {
+        ctx.globalAlpha = Math.min(1, (diam ? 0.4 : 0.4 + 0.6 * Math.exp(-s * 1.2)) + 0.08 * Math.sin(t * 9 + p.fase));
+        const f = ctx.fillStyle; ctx.fillStyle = merah; ctx.fillText(p.kar, p.x, p.y); ctx.fillStyle = f; continue;
+      }
       if (p.a < 0.01 || p.r < 0.2) continue;
       ctx.globalAlpha = Math.min(1, p.a * (0.9 + 0.1 * Math.sin(t * 1.4 + p.fase)));
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+      const ch = kondisi === 'proses' || kondisi === 'redup' ? '·' : '.:-=+*#%@'[Math.round(v * 8)];
+      ctx.fillText(ch, p.x, p.y);
+      // Sah: satu pita cahaya putih menyapu diagonal setelah karakter mendarat.
+      if (kondisi === 'utuh' && !diam) {
+        const u = ((p.hx - cx) + (p.hy - cy)) / (2 * R), kuat = Math.max(0, 1 - Math.abs(u - (-1.3 + (s - 1.1) * 1.5)) / 0.14);
+        if (kuat > 0.02) { const f = ctx.fillStyle; ctx.fillStyle = '#fff'; ctx.globalAlpha = kuat * 0.9; ctx.fillText(ch, p.x, p.y); ctx.fillStyle = f; }
+      }
     }
     ctx.globalAlpha = 1;
     raf = requestAnimationFrame(gambar);
@@ -102,7 +128,7 @@ export function segelTitik(kanvas) {
     atur(sig, k) {
       if (sig) for (let i = 0; i < 160; i++) nilai[i] = (sig[i >> 1] >> ((i & 1) * 4)) & 15;
       if (k === 'utuh' && sig && !diam) tebar();
-      kondisi = k;
+      kondisi = k; tAtur = performance.now();
       mulai();
     },
   };

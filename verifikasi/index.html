@@ -98,6 +98,17 @@ import { ambil, POLA_ID } from '../js/arsip.mjs';
 pasangShell();
 const $ = id => document.getElementById(id);
 const segel = segelTitik($('kanvas'));
+// Lampu: kerucut cahaya dari atas halaman sampai kaki halaman. Hijau saat sah, merah saat ditolak.
+// Di layar lebar berada tepat di atas cap; di layar sempit di tengah.
+const lampu = Object.assign(document.createElement('div'), { id: 'lampu' });
+lampu.setAttribute('aria-hidden', 'true'); document.body.append(lampu);
+function letakLampu() {
+  const k = $('kanvas').getBoundingClientRect();
+  lampu.style.setProperty('--lx', matchMedia('(max-width: 920px)').matches ? '50%' : `${k.left + k.width / 2 + scrollX}px`);
+  lampu.style.height = document.documentElement.scrollHeight + 'px';
+}
+new ResizeObserver(letakLampu).observe(document.body);
+const nyalakan = (k = '') => { letakLampu(); lampu.className = k; };
 segel.atur(null, 'redup');
 
 // dok: berkas yang diperiksa. bukti/pk: dari dalam berkas, dari paket tanda tangan (.json), atau dari tautan QR.
@@ -149,7 +160,7 @@ async function pakaiDok(nama, bytes) {
     if (tertanam.bukti.signature !== buktiKartu.signature) $('kartu-qr').hidden = true;
     else kartuQR(); // bukti sama, dan berkas ini membawa kunci publiknya: perbarui status kartu
   }
-  else if (lama) { bukti = null; pk = null; } // bukti lama berasal dari berkas sebelumnya
+  else if (!tertanam && lama) { bukti = null; pk = null; } // berkas ini tanpa bukti; bukti lama berasal dari berkas sebelumnya
   tampilDok();
   periksa();
 }
@@ -236,8 +247,8 @@ async function kartuQR() {
   if (!k) return;
   const r = await check({ manifest: m, signature: b.signature, publicKey: k });
   if (bukti !== b) return; // bukti sudah diganti sementara pemeriksaan berjalan
-  if (r.signatureValid) status('', 'SAH · tanda tangan UOV cocok dengan catatan ini. Buka file Anda untuk memastikan isinya tidak berubah.');
-  else status('tolak', 'Tanda tangan tidak cocok dengan data dokumen ini');
+  if (r.signatureValid) nyalakan('sah'), status('', 'SAH · tanda tangan UOV cocok dengan catatan ini. Buka file Anda untuk memastikan isinya tidak berubah.');
+  else nyalakan('tolak'), status('tolak', 'Tanda tangan tidak cocok dengan data dokumen ini');
 }
 
 $('berkas-kunci').onchange = async e => {
@@ -267,7 +278,7 @@ async function periksa() {
   $('lagi').hidden = !dok && !bukti;
   $('u-qr').hidden = !bukti;
   $('label-kunci').hidden = !bukti || !!pk;
-  const tunggu = t => { segel.atur(null, 'redup'); $('kartu').hidden = true; awalRincian(); pesan(t); };
+  const tunggu = t => { nyalakan(); segel.atur(null, 'redup'); $('kartu').hidden = true; awalRincian(); pesan(t); };
   if (!bukti) { if (dok) $('laci').open = true; return tunggu(dok ? 'Berkas ini tidak membawa bukti Segel. Impor paket tanda tangannya di Opsi lanjutan, atau tempel tautan dari QR.' : ''); }
   if (!dok) return tunggu(arsip ? 'Untuk memastikan dokumen yang Anda pegang tidak berubah, taruh file-nya di sini.' : 'Bukti siap. Sekarang taruh dokumen yang ingin diperiksa.');
   if (!pk) { $('laci').open = true; return tunggu('Tautan QR tidak memuat kunci publik. Muat kunci publik penanda tangan di Opsi lanjutan.'); }
@@ -283,12 +294,12 @@ async function periksa() {
   const sig = unb64(bukti.signature);
   const gagal = r.signatureValid === false || r.fileMatches === false;
   if (gagal) {
-    segel.atur(sig, 'retak'); kartu('tolak', 'Ditolak', 'segel retak');
+    segel.atur(sig, 'retak'); nyalakan('tolak'); kartu('tolak', 'Ditolak', 'segel retak');
     pesan(r.keyMatches === false ? 'Kunci publik ini bukan kunci yang dipakai saat menandatangani.'
       : r.signatureValid === false ? 'Tanda tangan tidak cocok dengan isinya. Bukti ini palsu atau sudah diubah.'
       : `Tanda tangan ini tidak sah karena terdapat perubahan pada dokumen setelah ditandatangani, sehingga penanda tangan (${id.siapa}) tidak memiliki tanggung jawab apa pun atas dokumen ini.`);
   } else {
-    segel.atur(sig, 'utuh'); kartu('sah', 'Sah', 'dokumen utuh');
+    segel.atur(sig, 'utuh'); nyalakan('sah'); kartu('sah', 'Sah', 'dokumen utuh');
     pesan(`Ditandatangani ${id.siapa} pada ${new Date(m.at).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })}. Isinya masih sama seperti saat ditandatangani.`);
   }
   if (matchMedia('(max-width: 920px)').matches) {
