@@ -1,8 +1,8 @@
-// Cap segel dari ~2000 karakter ASCII di kanvas. Karakter tiap sel dipilih dari satu elemen GF(16) dari σ (0..15),
-// jadi polanya berbeda untuk setiap tanda tangan.
-// Kondisi: 'proses' (redup berdenyut), 'utuh' (karakter terbang masuk, lalu satu pita cahaya menyapu),
-// 'retak' (pecah menjadi beberapa keping dari satu titik benturan, cahaya merah bocor dari retakan).
-export function segelTitik(kanvas) {
+// Cap segel dari ~2000 titik halftone (default) atau karakter ASCII ({ ascii: true }) di kanvas.
+// Ukuran titik / karakter tiap sel dipilih dari satu elemen GF(16) dari σ (0..15), jadi polanya berbeda untuk setiap tanda tangan.
+// Kondisi: 'proses' (redup berdenyut), 'utuh' (terbang masuk, lalu satu pita cahaya menyapu),
+// 'retak' (pecah menjadi beberapa keping dari satu titik benturan; di mode ASCII cahaya merah bocor dari retakan).
+export function segelTitik(kanvas, { ascii = false } = {}) {
   const ctx = kanvas.getContext('2d');
   const diam = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let S = 8.5; // jarak grid titik, px (sedikit lebih renggang di layar sempit)
@@ -53,7 +53,7 @@ export function segelTitik(kanvas) {
   function ukur() {
     const kotak = kanvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
     W = kotak.width; H = kotak.height;
-    S = W < 460 ? 10 : 8.5;
+    S = ascii ? (W < 460 ? 10 : 8.5) : Math.max(5.5, Math.min(8.5, W / 48));
     kanvas.width = Math.round(W * dpr); kanvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     R = Math.min(W, H) * 0.4; cx = W / 2; cy = H / 2;
@@ -76,7 +76,7 @@ export function segelTitik(kanvas) {
     ctx.clearRect(0, 0, W, H);
     // Warna titik diambil dari CSS (color dan --titik-retak) supaya ikut tema terang dan gelap.
     const gaya = getComputedStyle(kanvas);
-    ctx.font = `500 ${Math.round(S * 1.2)}px "IBM Plex Mono", ui-monospace, monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (ascii) { ctx.font = `500 ${Math.round(S * 1.2)}px "IBM Plex Mono", ui-monospace, monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; }
     const merah = gaya.color, s = (now - tAtur) / 1000;
     ctx.fillStyle = kondisi === 'retak' ? (gaya.getPropertyValue('--titik-retak').trim() || gaya.color) : gaya.color;
     for (const p of titik) {
@@ -86,26 +86,32 @@ export function segelTitik(kanvas) {
       else if (kondisi === 'redup') { ta = 0.32; tr = 1.8; } // menunggu dokumen: bayangan cap
       else if (kondisi === 'retak') {
         if (!p.celah) { tx = p.rx; ty = p.ry; }
-        ta = p.celah ? 0 : 0.55 + v * 0.4; tr = 0.7 + v * S * 0.3;
-      } else { ta = 0.3 + v * 0.7 - Math.max(0, p.rel - 0.9) * 2; tr = 0.7 + v * S * 0.36; }
+        ta = p.celah ? 0 : (ascii ? 0.55 + v * 0.4 : 0.38 + v * 0.38); tr = 0.7 + v * S * 0.3;
+      } else { ta = (ascii ? 0.3 + v * 0.7 : 0.45 + v * 0.55) - Math.max(0, p.rel - 0.9) * 2; tr = 0.7 + v * S * 0.36; }
       if (adaTetikus) {
         const mx = p.x - tetikus.x, my = p.y - tetikus.y, md = Math.hypot(mx, my);
         if (md < 80 && md > 0.01) { const dorong = (80 - md) * 0.35; tx += mx / md * dorong; ty += my / md * dorong; }
       }
       p.x += (tx - p.x) * laju; p.y += (ty - p.y) * laju; p.a += (ta - p.a) * laju; p.r += (tr - p.r) * laju;
-      // Cahaya merah dari retakan: terang sesaat, lalu meredup menjadi garis tipis yang berkedip.
-      if (kondisi === 'retak' && p.garis) {
+      // Cahaya merah dari retakan (mode ASCII): terang sesaat, lalu meredup menjadi garis tipis yang berkedip.
+      if (ascii && kondisi === 'retak' && p.garis) {
         ctx.globalAlpha = Math.min(1, (diam ? 0.4 : 0.4 + 0.6 * Math.exp(-s * 1.2)) + 0.08 * Math.sin(t * 9 + p.fase));
         const f = ctx.fillStyle; ctx.fillStyle = merah; ctx.fillText(p.kar, p.x, p.y); ctx.fillStyle = f; continue;
       }
       if (p.a < 0.01 || p.r < 0.2) continue;
       ctx.globalAlpha = Math.min(1, p.a * (0.9 + 0.1 * Math.sin(t * 1.4 + p.fase)));
-      const ch = kondisi === 'proses' || kondisi === 'redup' ? '·' : '.:-=+*#%@'[Math.round(v * 8)];
-      ctx.fillText(ch, p.x, p.y);
-      // Sah: satu pita cahaya putih menyapu diagonal setelah karakter mendarat.
+      const ch = ascii ? (kondisi === 'proses' || kondisi === 'redup' ? '·' : '.:-=+*#%@'[Math.round(v * 8)]) : '';
+      if (ascii) ctx.fillText(ch, p.x, p.y);
+      else { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill(); }
+      // Sah: satu pita cahaya putih menyapu diagonal setelah elemen mendarat.
       if (kondisi === 'utuh' && !diam) {
         const u = ((p.hx - cx) + (p.hy - cy)) / (2 * R), kuat = Math.max(0, 1 - Math.abs(u - (-1.3 + (s - 1.1) * 1.5)) / 0.14);
-        if (kuat > 0.02) { const f = ctx.fillStyle; ctx.fillStyle = '#fff'; ctx.globalAlpha = kuat * 0.9; ctx.fillText(ch, p.x, p.y); ctx.fillStyle = f; }
+        if (kuat > 0.02) {
+          const f = ctx.fillStyle; ctx.fillStyle = '#fff'; ctx.globalAlpha = kuat * 0.9;
+          if (ascii) ctx.fillText(ch, p.x, p.y);
+          else { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill(); }
+          ctx.fillStyle = f;
+        }
       }
     }
     ctx.globalAlpha = 1;

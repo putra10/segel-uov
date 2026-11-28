@@ -88,7 +88,7 @@ import { tandatanganiPdf, apakahPdf } from '../js/pdf.mjs';
 import { idBaru, simpan } from '../js/arsip.mjs';
 pasangShell();
 const $ = id => document.getElementById(id);
-const segel = segelTitik($('kanvas'));
+const segel = segelTitik($('kanvas'), { ascii: true });
 segel.atur(null, 'redup');
 
 let dok = null, bukti = null, publicKey = null;

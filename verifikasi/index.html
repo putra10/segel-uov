@@ -97,7 +97,7 @@ import { bacaPdf, cariTautanPdf } from '../js/pdf.mjs';
 import { ambil, POLA_ID } from '../js/arsip.mjs';
 pasangShell();
 const $ = id => document.getElementById(id);
-const segel = segelTitik($('kanvas'));
+const segel = segelTitik($('kanvas'), { ascii: true });
 // Lampu: kerucut cahaya dari atas halaman sampai kaki halaman. Hijau saat sah, merah saat ditolak.
 // Di layar lebar berada tepat di atas cap; di layar sempit di tengah.
 const lampu = Object.assign(document.createElement('div'), { id: 'lampu' });
@@ -105,7 +105,6 @@ lampu.setAttribute('aria-hidden', 'true'); document.body.append(lampu);
 function letakLampu() {
   const k = $('kanvas').getBoundingClientRect();
   lampu.style.setProperty('--lx', matchMedia('(max-width: 920px)').matches ? '50%' : `${k.left + k.width / 2 + scrollX}px`);
-  lampu.style.height = document.documentElement.scrollHeight + 'px';
 }
 new ResizeObserver(letakLampu).observe(document.body);
 const nyalakan = (k = '') => { letakLampu(); lampu.className = k; };
