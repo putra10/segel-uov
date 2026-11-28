@@ -208,11 +208,11 @@ function tautanUntuk(b, id = null, k = null) {
   return new URL('../verifikasi/', location.href).href + '#' + bagian.join('&');
 }
 
-// Simpan bukti (manifest terenkripsi + σ) dan kunci publik ke arsip. Dokumen dan k tidak ikut.
+// Simpan bukti (seluruh manifest terenkripsi dengan k, σ) dan kunci publik ke arsip. Dokumen dan k tidak ikut.
 async function arsipkan(id, otomatis = false) {
   try {
     pesan('Menyimpan ke arsip…');
-    await simpan(id, bukti, publicKey);
+    await simpan(id, bukti, publicKey, dok.k);
     dok.arsipId = id; pesan(''); return true;
   } catch (err) {
     pesan((otomatis ? 'Dokumen sudah tersegel, tetapi belum tersimpan di arsip, jadi QR di dalamnya belum bisa dibuka: ' : 'Gagal menyimpan ke arsip: ') + err.message + (otomatis ? ' Penerima tetap bisa memeriksa berkasnya langsung di halaman Periksa.' : ''));

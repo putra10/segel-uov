@@ -25,7 +25,7 @@ Situs: https://segel-uov.vercel.app/
    - Manifest ditandatangani dengan UOV: t = Hash(M), lalu dicari σ dengan P(σ) = t.
    - **sk ditimpa nol.** sk tidak pernah ditampilkan, diunduh, atau dikirim ke mana pun.
 3. Bukti (manifest, σ, pk, dan k) ditempel di dalam PDF/DOCX. Pengguna mengunduh dokumen bertanda tangan.
-4. Bukti dikirim ke **arsip Supabase**: manifest (terenkripsi), σ, dan pk. **k dan isi dokumen tidak ikut.**
+4. Bukti dikirim ke **arsip Supabase**: seluruh manifest dikunci dulu dengan k, lalu dikirim bersama σ dan pk. **k dan isi dokumen tidak ikut.**
 
 ### 1.2 Apa yang tersimpan di mana
 
@@ -36,10 +36,11 @@ Situs: https://segel-uov.vercel.app/
 | σ (96 byte) | ya | ya (DOCX, QR di layar) | ya |
 | NIK lengkap | tidak | tidak | **tidak** |
 | Nama, NIK tersamar, bukti Argon2, nama file | terenkripsi + k | terenkripsi + k | **hanya ciphertext** |
+| Waktu tanda tangan, hash dokumen, ukuran | ya | ya (di dalam manifest) | **hanya ciphertext** (seluruh manifest dikunci dengan k) |
 | k | ya | ya, di bagian `#` | **tidak** |
 | Isi dokumen | ya | tidak | **tidak** |
 
-Bagian `#…` di sebuah tautan tidak pernah dikirim browser ke server. Karena itu server tidak pernah memegang k, sehingga tidak bisa membuka identitas maupun nama file.
+Bagian `#…` di sebuah tautan tidak pernah dikirim browser ke server. Karena itu server tidak pernah memegang k, sehingga tidak bisa membuka isi manifest sama sekali. Yang terbaca server hanya ID acak, σ, dan sidik jari kunci publik sekali pakai, tidak ada yang terkait dengan orang atau dokumennya. Mirip WhatsApp: server menyimpan dan meneruskan pesan terkunci, kuncinya hanya dipegang ujung-ujungnya.
 
 ### 1.3 Memeriksa
 

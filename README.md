@@ -335,7 +335,7 @@ Token QR berisi manifest dan σ, tanpa kunci publik. Kunci publik UOV (412.160 b
 
 `js/arsip.mjs` menyimpan bukti supaya QR cukup memuat ID arsip (22 karakter acak, 128 bit).
 
-- Tabel `segel_arsip`: ID, manifest (identitas dan nama file terenkripsi), σ, sidik jari kunci. Dokumennya tidak disimpan. Penerima selalu memakai salinan yang ia terima, sesuai langkah Verify di slide.
+- Tabel `segel_arsip`: ID, manifest yang seluruhnya dikunci dengan k (`{ key, e }`; server tidak bisa membaca nama, NIK, bukti NIK, waktu, maupun hash dokumen), σ, sidik jari kunci. Entri lama dengan manifest terbuka tetap terbaca. Karena k hanya ada di QR, ID arsip saja tidak cukup untuk membuka entri baru. Dokumennya tidak disimpan. Penerima selalu memakai salinan yang ia terima, sesuai langkah Verify di slide.
 - Bucket `segel`: hanya folder `kunci/`, berisi kunci publik (satu berkas per sidik jari).
 - Kunci publik yang diunduh dari arsip dicocokkan dengan sidik jari di manifest, jadi arsip tidak bisa menyelipkan kunci lain.
 

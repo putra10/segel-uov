@@ -204,7 +204,7 @@ $('tautan').oninput = async () => {
     if (id === idTerakhir) return;
     idTerakhir = id; pesan('Mengambil bukti dari arsip…');
     try {
-      const a = await ambil(id);
+      const a = await ambil(id, kLink);
       bukti = a.bukti; pk = a.publicKey; tertanam = null; arsip = { id };
       kartuQR();
       return periksa();
