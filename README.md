@@ -30,7 +30,7 @@ README ini menjelaskan tiga hal: alur pemakaian situs, susunan kodenya, dan cara
 |---|---|---|
 | Beranda | `/` | Cap titik yang ditandatangani UOV secara langsung, analogi cap lilin (foto museum), tabel P = F ∘ T, bagan alur, dan tanya jawab |
 | Tanda tangani | `/tandatangani/` | Isi nama dan NIK, pilih dokumen, segel. Pasangan kunci baru dibuat otomatis untuk setiap dokumen |
-| Periksa | `/verifikasi/` | Periksa dokumen yang diterima: DOCX/PDF bertanda tangan, paket `.json`, atau tautan QR / ID arsip |
+| Periksa | `/verifikasi/` | Periksa dokumen yang diterima: DOCX/PDF bertanda tangan, paket `.json`, atau tautan QR |
 | Cara kerja | `/cara-kerja/` | Skema yang sama dengan angka kecil di 𝔽₇, supaya setiap langkah bisa diikuti |
 | Tentang | `/about/` | Tim, perjalanan proyek, dan rujukan |
 
@@ -50,17 +50,18 @@ flowchart TD
 
     D --> F[Pilih dokumen]
     F --> G["Klik Segel dokumen.<br/>Pasangan kunci UOV baru<br/>dibuat, dipakai sekali,<br/>lalu kunci privatnya dihapus"]
-    G --> H{Jenis<br/>dokumen}
-    H -->|DOCX,<br/>opsi QR aktif| I["Unduh DOCX bertanda<br/>tangan. QR + bukti UOV<br/>ada di dalam berkas,<br/>bukti disimpan ke arsip"]
-    H -->|PDF,<br/>opsi aktif| J["Unduh PDF bertanda<br/>tangan. Lembar tanda<br/>tangan + QR + bukti di<br/>dalam berkas, bukti<br/>disimpan ke arsip"]
+    G --> G2["NIK diubah jadi<br/>NIK tersamar dan<br/>bukti Argon2, NIK<br/>lengkap dibuang"]
+    G2 --> H{Jenis<br/>dokumen}
+    H -->|DOCX,<br/>opsi QR aktif| I["Unduh DOCX bertanda<br/>tangan. QR + bukti UOV<br/>ada di dalam berkas,<br/>bukti dikunci dengan k<br/>lalu disimpan ke arsip"]
+    H -->|PDF,<br/>opsi aktif| J["Unduh PDF bertanda<br/>tangan. Lembar tanda<br/>tangan + QR + bukti di<br/>dalam berkas, bukti<br/>dikunci dengan k lalu<br/>disimpan ke arsip"]
     H -->|Berkas lain, atau<br/>opsi dimatikan| K["Unduh paket tanda<br/>tangan (.json), bagikan<br/>bersama dokumen asli"]
     K --> K2["Opsional: Simpan bukti<br/>ke arsip dan buat QR"]
 
     L -->|DOCX/PDF<br/>dari Segel| M["Taruh berkasnya.<br/>Bukti di dalamnya<br/>dibaca otomatis"]
     L -->|Dokumen +<br/>paket .json| N["Buka Opsi lanjutan,<br/>impor paket, lalu taruh<br/>dokumen aslinya"]
     L -->|HP Android,<br/>Segel terpasang| S["Buka file, ketuk<br/>Bagikan, pilih Segel.<br/>File langsung diperiksa"]
-    L -->|QR atau<br/>ID arsip| R1["Pindai atau klik QR.<br/>Kunci publik diambil<br/>dari arsip, dicocokkan<br/>dengan sidik jarinya"]
-    R1 --> R3["Kartu SAH: nama penanda<br/>tangan dan waktu<br/>(dibuka dengan k dari QR)"]
+    L -->|QR| R1["Pindai atau klik QR.<br/>Bukti dibuka dengan k<br/>dari QR, kunci publik<br/>diambil dari arsip dan<br/>dicocokkan sidik jarinya"]
+    R1 --> R3["Kartu SAH: nama penanda<br/>tangan dan waktu"]
     R3 --> R2["Untuk memastikan salinan<br/>tidak berubah, taruh<br/>file yang dipegang"]
     M --> P["Lihat hasil: Sah, atau<br/>Ditolak karena terdapat<br/>perubahan pada dokumen"]
     N --> P
@@ -70,7 +71,7 @@ flowchart TD
 
 Kalau bagan di atas tidak tampil, buka versi gambarnya: [docs/alur.png](docs/alur.png).
 
-Catatan untuk jalur QR: QR hanya muat sekitar 3 KB, sedangkan kunci publik UOV 412 KB. Karena itu QR berisi ID arsip (dan σ). Kunci publiknya diambil dari arsip. Kalau arsip tidak bisa dihubungi, penerima bisa memuat file kunci publik lewat Opsi lanjutan.
+Catatan untuk jalur QR: QR hanya muat sekitar 3 KB, sedangkan kunci publik UOV 412 KB. Karena itu QR berisi ID arsip dan kunci dokumen k (dan σ). Bukti di arsip dibuka dengan k, lalu kunci publiknya diambil dari arsip. Kalau arsip tidak bisa dihubungi, penerima bisa memuat file kunci publik lewat Opsi lanjutan.
 
 ### Bagikan ke Segel (Android)
 
@@ -98,16 +99,17 @@ flowchart TD
     TY["uov-toy.mjs<br/>UOV kecil di F7"]
     AR["arsip.mjs<br/>klien arsip"]
     UV["uov.mjs<br/>UOV atas GF(16):<br/>generateKeyPair, sign, verify"]
+    A2["argon2.mjs<br/>bukti NIK (Argon2id)"]
 
     subgraph Bukti["Lapisan bukti"]
         DX["docx.mjs<br/>bukti + QR di DOCX"]
         PD["pdf.mjs<br/>bukti di PDF"]
-        PR["protocol.mjs<br/>manifest, cek, token QR"]
+        PR["protocol.mjs<br/>manifest, cek, token QR,<br/>NIK tersamar"]
         DX --> PR
         PD --> PR
     end
 
-    SB[("Supabase<br/>tabel segel_arsip<br/>bucket segel/kunci")]
+    SB[("Supabase<br/>segel_arsip: manifest<br/>terkunci dengan k<br/>segel/kunci: kunci publik")]
     CDN["cdnjs<br/>JSZip, pdf-lib, qrcode-generator"]
 
     Halaman --> SH
@@ -120,6 +122,7 @@ flowchart TD
     H3 --> AR
     KE --> UV
     PR --> UV
+    PR --> A2
     AR --> SB
     Bukti -.-> CDN
 ```
@@ -142,7 +145,7 @@ Bagian ini mengikuti urutan Presentasi II: KeyGen, Sign, Verify. Notasinya juga 
 
 | Notasi di slide | Nilai di kode | Nama di `uov.mjs` |
 |---|---|---|
-| q (ukuran medan) | 16, medan GF(16) | tabel `mul` dan `inverse` |
+| q (ukuran lapangan) | 16, lapangan GF(16) | tabel `mul` dan `inverse` |
 | n (jumlah variabel) | 160 | `N` |
 | v (vinegar) | 96 | `V` |
 | m (persamaan = jumlah oil) | 64 | `O` |
@@ -152,7 +155,7 @@ Bagian ini mengikuti urutan Presentasi II: KeyGen, Sign, Verify. Notasinya juga 
 
 Ini set parameter tingkat 1 NIST dari spesifikasi UOV, yaitu varian "uov-Is" (GF(16)). Teks `Ip` di nama algoritma `Segel-UOV-Ip-GF16-SHA256-v1` dipertahankan supaya dokumen lama tetap bisa diperiksa.
 
-### Medan GF(16)
+### Lapangan GF(16)
 
 Setiap angka di skema ini adalah elemen GF(16): bilangan 0 sampai 15, dianggap sebagai polinomial berderajat paling tinggi 3 dengan koefisien 0 atau 1. Contohnya $11 = 1011_2 = x^3 + x + 1$.
 
@@ -257,7 +260,7 @@ Penyerang hanya melihat P. Untuk memalsukan σ tanpa F dan T, ia harus menyelesa
 
 | | Versi nyata (`uov.mjs`) | Versi kecil (`uov-toy.mjs`) |
 |---|---|---|
-| Medan | GF(16) | 𝔽₇ (sisa bagi 7) |
+| Lapangan | GF(16) | 𝔽₇ (sisa bagi 7) |
 | n, v, m | 160, 96, 64 | 6, 4, 2 |
 | $T^{-1}$ | sama dengan $T$ | $`\begin{bmatrix} I & -A \\ 0 & I \end{bmatrix}`$ |
 | Menyelesaikan oil | eliminasi Gauss 64 × 64 | sistem 2 × 2 dengan determinan |
@@ -382,7 +385,8 @@ foto/                   foto museum untuk Beranda dan Tentang (lihat Desain dan 
 *.html di akar          pengalih ke folder halaman (mis. verifikasi.html -> verifikasi/)
 css/segel.css           gaya bersama
 js/uov.mjs              UOV atas GF(16): generateKeyPair, sign, verify
-js/protocol.mjs         manifest, check, token QR, sidik jari
+js/protocol.mjs         manifest, check, token QR, sidik jari, NIK tersamar
+js/argon2.mjs           Argon2id untuk bukti NIK (hash-wasm 4.13.0, MIT)
 js/kerja.mjs            Web Worker yang menjalankan uov.mjs
 js/docx.mjs             bukti dan QR di dalam DOCX
 js/pdf.mjs              lembar tanda tangan dan bukti di dalam PDF
