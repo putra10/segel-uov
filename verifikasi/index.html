@@ -91,7 +91,7 @@
 <script type="module">
 import { pasangShell, ukuran, esc, ekstensi, cap, unduh, qrPng } from '../js/shell.mjs';
 import { segelTitik } from '../js/titik.mjs';
-import { ALGORITHM, check, fromToken, toToken, shortFp, sha256, unb64, canonical, buka, POLA_K } from '../js/protocol.mjs';
+import { ALGORITHM, check, fromToken, toToken, shortFp, sha256, unb64, canonical, buka, POLA_K, labelPenanda, cocokNik } from '../js/protocol.mjs';
 import { bacaDocx } from '../js/docx.mjs';
 import { bacaPdf } from '../js/pdf.mjs';
 import { ambil, POLA_ID } from '../js/arsip.mjs';
@@ -104,13 +104,17 @@ segel.atur(null, 'redup');
 let dok = null, bukti = null, pk = null, tertanam = null, giliran = 0;
 let arsip = null; // { id } jika bukti diambil dari arsip
 let kLink = null;  // kunci dokumen dari fragmen tautan QR (#k=...), untuk membuka NIK dan nama file
-// NIK dan nama file di manifest v2 terenkripsi; kuncinya ada di bukti dalam file atau di tautan QR.
+// Identitas dan nama file di manifest v2/v3 terenkripsi; kuncinya ada di bukti dalam file atau di tautan QR.
+// v3: { nama, nik tersamar, bukti Argon2 }. v2: NIK polos. v1: teks bebas.
 async function identitas(b) {
   const m = b.manifest, k = b.k ?? kLink;
-  const nik = await buka(m.signer, k), nama = await buka(m.name, k);
+  const isi = await buka(m.signer, k), nama = await buka(m.name, k);
+  let data = null;
+  if (isi != null && m.v === 3) try { data = JSON.parse(isi); } catch {}
   return {
-    penanda: nik == null ? 'NIK terenkripsi' : m.v === 2 ? 'NIK ' + nik.replace(/(\d{4})(?=\d)/g, '$1 ') : nik,
-    nama: nama ?? 'nama file terenkripsi',
+    penanda: isi == null ? 'identitas terenkripsi' : data ? labelPenanda(data) : m.v === 2 ? 'NIK ' + isi.replace(/(\d{4})(?=\d)/g, '$1 ') : isi,
+    nama: nama ?? 'nama file terenkripsi', data,
+    siapa: data?.nama ?? (isi == null ? 'identitas terenkripsi' : m.v === 2 ? 'NIK ' + isi.replace(/(\d{4})(?=\d)/g, '$1 ') : isi), // untuk kalimat
   };
 }
 const pesan = (t = '') => { $('pesan').textContent = t; };
@@ -224,7 +228,7 @@ async function kartuQR() {
   if (bukti !== b) return;
   $('qr-ikon').textContent = ekstensi(id.nama);
   $('qr-nama').textContent = id.nama;
-  $('qr-oleh').textContent = `Ditandatangani ${id.penanda}, ${tanggal}`;
+  $('qr-oleh').textContent = `Ditandatangani ${id.siapa}, ${tanggal}`;
   $('qr-meta').textContent = `${ukuran(m.size)} · UOV`;
   const status = (kelas, teks) => { $('qr-status').className = 'kunci-status ' + kelas; $('qr-status-teks').textContent = teks; };
   status('belum', k ? 'Memeriksa tanda tangan…' : 'Kunci publik belum dimuat, jadi tanda tangan belum bisa diperiksa');
@@ -255,7 +259,7 @@ function awalRincian() {
   $('rincian').innerHTML = `
     <div><h4>Yang diperiksa</h4><p>Tanda tangan UOV terhadap kunci publik, dan apakah isi dokumen sama dengan yang ditandatangani.</p></div>
     <div><h4>Yang dibutuhkan</h4><p>PDF dan DOCX dari Segel sudah membawa buktinya. File lain perlu paket tanda tangan (.json), atau tautan QR ditambah kunci publik.</p></div>
-    <div><h4>Yang dirahasiakan</h4><p>NIK dan nama file tersimpan terenkripsi. Kuncinya ada di QR dan di file, tidak pernah di server.</p></div>`;
+    <div><h4>Yang dirahasiakan</h4><p>Identitas dan nama file tersimpan terenkripsi. Kuncinya ada di QR dan di file, tidak pernah di server. NIK lengkap tidak disimpan sama sekali.</p></div>`;
 }
 
 async function periksa() {
@@ -282,10 +286,10 @@ async function periksa() {
     segel.atur(sig, 'retak'); kartu('tolak', 'Ditolak', 'segel retak');
     pesan(r.keyMatches === false ? 'Kunci publik ini bukan kunci yang dipakai saat menandatangani.'
       : r.signatureValid === false ? 'Tanda tangan tidak cocok dengan isinya. Bukti ini palsu atau sudah diubah.'
-      : `Tanda tangan ini tidak sah karena terdapat perubahan pada dokumen setelah ditandatangani, sehingga penanda tangan (${id.penanda}) tidak memiliki tanggung jawab apa pun atas dokumen ini.`);
+      : `Tanda tangan ini tidak sah karena terdapat perubahan pada dokumen setelah ditandatangani, sehingga penanda tangan (${id.siapa}) tidak memiliki tanggung jawab apa pun atas dokumen ini.`);
   } else {
     segel.atur(sig, 'utuh'); kartu('sah', 'Sah', 'dokumen utuh');
-    pesan(`Ditandatangani oleh ${id.penanda} pada ${new Date(m.at).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })}. Dokumen tidak berubah sejak ditandatangani.`);
+    pesan(`Ditandatangani ${id.siapa} pada ${new Date(m.at).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })}. Isinya masih sama seperti saat ditandatangani.`);
   }
   if (matchMedia('(max-width: 920px)').matches) {
     $('kanvas').closest('.kerja-kanan').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
@@ -296,10 +300,21 @@ async function periksa() {
       ${baris(r.signatureValid, 'Tanda tangan UOV sah', r.signatureValid ? 'P(σ) = t' : r.keyMatches === false ? 'kunci lain' : 'P(σ) ≠ t')}
       ${baris(r.fileMatches, 'Isi dokumen utuh', r.fileMatches ? (profil ? 'bukti tertanam cocok' : 'SHA-256 sama') : 'isi berubah')}
     </ul>
-    <div><h4>Penanda tangan</h4><p>${esc(id.penanda)}</p></div>
+    <div><h4>Penanda tangan</h4><p>${id.data ? `<span class="nomor-kartu">${esc(id.data.nik.replace(/\*/g, '•'))}</span><br>${esc(id.data.nama)}` : esc(id.penanda)}</p></div>
     <div><h4>Waktu</h4><p>${esc(new Date(m.at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }))}</p></div>
     <div><h4>Dokumen asli</h4><p>${esc(id.nama)}</p></div>
-    <div><h4>Sidik jari kunci</h4><p class="mono">${shortFp(r.fingerprint)} …</p></div>`;
+    <div><h4>Sidik jari kunci</h4><p class="mono">${shortFp(r.fingerprint)} …</p></div>
+    ${id.data?.bukti && !gagal ? `<form class="cek-nik" id="cek-nik"><h4>Buktikan NIK penanda tangan</h4>
+      <input type="text" id="nik-uji" inputmode="numeric" maxlength="16" placeholder="16 digit" autocomplete="off" spellcheck="false">
+      <button type="submit" class="tombol">Cocokkan</button> <span id="nik-hasil" aria-live="polite"></span></form>` : ''}`;
+  if (id.data?.bukti && !gagal) {
+    $('nik-uji').oninput = () => { $('nik-uji').value = $('nik-uji').value.replace(/\D/g, '').slice(0, 16); };
+    $('cek-nik').onsubmit = async e => {
+      e.preventDefault(); $('nik-hasil').textContent = 'Memeriksa…';
+      const ok = await cocokNik($('nik-uji').value, id.data);
+      $('nik-hasil').textContent = ok ? '✓ Cocok' : '✕ Tidak cocok';
+    };
+  }
 }
 
 $('u-qr').onclick = async () => {

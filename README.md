@@ -29,14 +29,14 @@ README ini menjelaskan tiga hal: alur pemakaian situs, susunan kodenya, dan cara
 | Nama di menu | Alamat | Isi |
 |---|---|---|
 | Beranda | `/` | Cap titik yang ditandatangani UOV secara langsung, analogi cap lilin (foto museum), tabel P = F ∘ T, bagan alur, dan tanya jawab |
-| Tanda tangani | `/tandatangani/` | Isi NIK, pilih dokumen, segel. Pasangan kunci baru dibuat otomatis untuk setiap dokumen |
+| Tanda tangani | `/tandatangani/` | Isi nama dan NIK, pilih dokumen, segel. Pasangan kunci baru dibuat otomatis untuk setiap dokumen |
 | Periksa | `/verifikasi/` | Periksa dokumen yang diterima: DOCX/PDF bertanda tangan, paket `.json`, atau tautan QR / ID arsip |
 | Cara kerja | `/cara-kerja/` | Skema yang sama dengan angka kecil di 𝔽₇, supaya setiap langkah bisa diikuti |
 | Tentang | `/about/` | Tim, perjalanan proyek, dan rujukan |
 
 Alamat `/tandatangani/`, `/verifikasi/`, dan `/about/` sengaja tidak mengikuti nama menu, karena QR di dokumen yang sudah ditandatangani menunjuk ke `/verifikasi/`. Mengganti alamat akan membuat QR lama tidak bisa dibuka.
 
-Saat halaman Periksa dibuka dari QR, bagian atasnya langsung menampilkan kartu dokumen: nama file, NIK penanda tangan, tanggal, ukuran, dan status SAH dari tanda tangan UOV. Semua data itu diambil dari manifest yang ditandatangani, jadi dokumennya tidak perlu disimpan di mana pun. Di ponsel, halaman masuk mode ringkas supaya kartu dan tempat menaruh salinan dokumen terlihat dalam satu layar tanpa digulir.
+Saat halaman Periksa dibuka dari QR, bagian atasnya langsung menampilkan kartu dokumen: nama file, nama penanda tangan, tanggal, ukuran, dan status SAH dari tanda tangan UOV. Semua data itu diambil dari manifest yang ditandatangani, jadi dokumennya tidak perlu disimpan di mana pun. Di ponsel, halaman masuk mode ringkas supaya kartu dan tempat menaruh salinan dokumen terlihat dalam satu layar tanpa digulir.
 
 ## Alur pemakaian
 
@@ -45,7 +45,7 @@ Bagan ini sama bentuknya dengan bagan di laporan, disesuaikan dengan perilaku si
 ```mermaid
 flowchart TD
     A([Buka situs]) --> B{Apa yang ingin<br/>dilakukan?}
-    B -->|Tanda tangani| D[Isi NIK]
+    B -->|Tanda tangani| D[Isi nama dan NIK]
     B -->|Periksa| L{Apa yang<br/>diterima?}
 
     D --> F[Pilih dokumen]
@@ -60,7 +60,7 @@ flowchart TD
     L -->|Dokumen +<br/>paket .json| N["Buka Opsi lanjutan,<br/>impor paket, lalu taruh<br/>dokumen aslinya"]
     L -->|HP Android,<br/>Segel terpasang| S["Buka file, ketuk<br/>Bagikan, pilih Segel.<br/>File langsung diperiksa"]
     L -->|QR atau<br/>ID arsip| R1["Pindai atau klik QR.<br/>Kunci publik diambil<br/>dari arsip, dicocokkan<br/>dengan sidik jarinya"]
-    R1 --> R3["Kartu SAH: NIK penanda<br/>tangan dan waktu<br/>(NIK dibuka dengan k dari QR)"]
+    R1 --> R3["Kartu SAH: nama penanda<br/>tangan dan waktu<br/>(dibuka dengan k dari QR)"]
     R3 --> R2["Untuk memastikan salinan<br/>tidak berubah, taruh<br/>file yang dipegang"]
     M --> P["Lihat hasil: Sah, atau<br/>Ditolak karena terdapat<br/>perubahan pada dokumen"]
     N --> P
@@ -270,22 +270,33 @@ Dengan $7^6 = 117649$ kandidat σ, versi kecil bisa dipecahkan dengan mencoba se
 UOV tidak menandatangani berkas mentah. `protocol.mjs` lebih dulu menyusun manifest:
 
 ```json
-{ "v": 2, "alg": "Segel-UOV-Ip-GF16-SHA256-v1", "name": "e1:<nama file terenkripsi>", "size": 12345,
-  "sha256": "<SHA-256 isi dokumen>", "signer": "e1:<NIK terenkripsi>", "at": "<waktu>", "key": "<sidik jari kunci publik>" }
+{ "v": 3, "alg": "Segel-UOV-Ip-GF16-SHA256-v1", "name": "e1:<nama file terenkripsi>", "size": 12345,
+  "sha256": "<SHA-256 isi dokumen>", "signer": "e1:<identitas terenkripsi>", "at": "<waktu>", "key": "<sidik jari kunci publik>" }
 ```
 
-Manifest ditulis dengan urutan kunci yang tetap (fungsi `canonical`), dan byte hasilnya adalah pesan M yang masuk ke `uov.sign`. Karena itu NIK penanda tangan, waktu, dan sidik jari kunci ikut terkunci. Mengubah salah satunya membuat t berubah dan P(σ) ≠ t.
+Manifest ditulis dengan urutan kunci yang tetap (fungsi `canonical`), dan byte hasilnya adalah pesan M yang masuk ke `uov.sign`. Karena itu identitas penanda tangan, waktu, dan sidik jari kunci ikut terkunci. Mengubah salah satunya membuat t berubah dan P(σ) ≠ t.
 
-### NIK dan nama file terenkripsi
+### Nama dan NIK penanda tangan
 
-NIK dan nama file tidak disimpan sebagai teks biasa. Saat menyegel, situs membuat kunci acak k (128 bit) khusus untuk dokumen itu, lalu mengenkripsi keduanya dengan AES-GCM (fungsi `tutup` dan `buka` di `protocol.mjs`). Ciphertext inilah yang masuk ke manifest dan ikut ditandatangani.
+NIK lengkap tidak pernah disimpan, baik di file, QR, maupun arsip. Saat menyegel, browser mengubahnya menjadi:
+
+- **NIK tersamar** dengan posisi tetap `*PK* *C** ***Y ***S`, misalnya `3271150395120001` menjadi `*27* *5** ***2 ***1`. Yang tampil: digit ke-2 provinsi, digit ke-1 kota, digit ke-2 kecamatan, digit terakhir tahun lahir, dan digit terakhir nomor urut. Tanggal, bulan, dan jenis kelamin tidak pernah tampil. Posisinya sama di semua dokumen, sehingga mengumpulkan banyak dokumen dari orang yang sama tidak membuka digit lain.
+- **Bukti NIK**: Argon2id(NIK, salt acak 128 bit), 64 MB, 3 putaran, sekitar 0,3 detik per hitungan. Salt baru untuk setiap dokumen, jadi dua dokumen dari orang yang sama tidak bisa dihubungkan lewat hash ini.
+
+Isian `signer` di manifest v3 berisi `{ nama, nik (tersamar), bukti: { kdf, salt, hash } }`. Halaman Periksa menampilkan nama dan NIK tersamar. Bila ada sengketa, NIK lengkap bisa dimasukkan di "Buktikan NIK penanda tangan": hash dihitung ulang di browser dan hanya cocok untuk NIK yang dipakai saat menandatangani (fungsi `identitasBaru` dan `cocokNik` di `protocol.mjs`, Argon2 dari hash-wasm di `js/argon2.mjs`).
+
+Batasnya: dengan 5 digit terlihat, menebak NIK dari bukti butuh sekitar 1,6 tahun pada satu komputer. Orang yang sudah tahu tanggal lahir dan wilayah seseorang cukup mencoba sekitar 1.000 nomor urut, jadi bisa memastikan dugaannya dalam belasan menit.
+
+### Identitas dan nama file terenkripsi
+
+Identitas penanda tangan dan nama file tidak disimpan sebagai teks biasa. Saat menyegel, situs membuat kunci acak k (128 bit) khusus untuk dokumen itu, lalu mengenkripsi keduanya dengan AES-GCM (fungsi `tutup` dan `buka` di `protocol.mjs`). Ciphertext inilah yang masuk ke manifest dan ikut ditandatangani.
 
 k tidak pernah dikirim ke server. Kunci ini hanya ada di dua tempat:
 
 - fragmen tautan QR (`#k=...`), yang tidak pernah dikirim browser ke server;
 - bukti di dalam PDF/DOCX atau paket `.json`.
 
-Jadi arsip hanya menyimpan ciphertext, sedangkan siapa pun yang memegang dokumen atau QR-nya bisa melihat NIK. Menebak NIK dari ciphertext tidak bisa, karena kuncinya acak 128 bit, bukan turunan dari NIK. Dokumen lama (manifest v1, nama biasa) tetap bisa diperiksa.
+Jadi arsip hanya menyimpan ciphertext, sedangkan siapa pun yang memegang dokumen atau QR-nya bisa melihat nama dan NIK tersamar. Membuka ciphertext tanpa k tidak bisa, karena kuncinya acak 128 bit. Dokumen lama (manifest v1 dengan nama biasa, v2 dengan NIK terenkripsi) tetap bisa diperiksa.
 
 ### Kunci baru untuk setiap dokumen
 
@@ -324,7 +335,7 @@ Token QR berisi manifest dan σ, tanpa kunci publik. Kunci publik UOV (412.160 b
 
 `js/arsip.mjs` menyimpan bukti supaya QR cukup memuat ID arsip (22 karakter acak, 128 bit).
 
-- Tabel `segel_arsip`: ID, manifest (NIK dan nama file terenkripsi), σ, sidik jari kunci. Dokumennya tidak disimpan. Penerima selalu memakai salinan yang ia terima, sesuai langkah Verify di slide.
+- Tabel `segel_arsip`: ID, manifest (identitas dan nama file terenkripsi), σ, sidik jari kunci. Dokumennya tidak disimpan. Penerima selalu memakai salinan yang ia terima, sesuai langkah Verify di slide.
 - Bucket `segel`: hanya folder `kunci/`, berisi kunci publik (satu berkas per sidik jari).
 - Kunci publik yang diunduh dari arsip dicocokkan dengan sidik jari di manifest, jadi arsip tidak bisa menyelipkan kunci lain.
 
@@ -391,7 +402,7 @@ serve.py                server lokal tanpa cache
 ## Batasan
 
 - Ini prototipe untuk mata kuliah. Kodenya belum diperiksa ahli keamanan independen, dan formatnya tidak sama dengan pustaka standar seperti liboqs.
-- Karena kunci dibuat baru untuk setiap dokumen, tidak ada yang mengikat kunci itu ke pemilik NIK. Segel membuktikan bahwa dokumen tidak berubah sejak ditandatangani pada waktu tertentu dengan NIK yang tertulis. Segel tidak membuktikan bahwa yang menyegel memang pemilik NIK itu. Pengikatan identitas, misalnya lewat sertifikat dari instansi, ada di luar cakupan prototipe ini.
+- Karena kunci dibuat baru untuk setiap dokumen, tidak ada yang mengikat kunci itu ke pemilik NIK. Segel membuktikan bahwa dokumen tidak berubah sejak ditandatangani pada waktu tertentu dengan nama dan NIK yang diisikan. Segel tidak membuktikan bahwa yang menyegel memang pemilik NIK itu, karena nama dan NIK tidak dicocokkan dengan data kependudukan. Pengikatan identitas, misalnya lewat sertifikat dari instansi, ada di luar cakupan prototipe ini.
 - Scan QR tanpa file hanya memverifikasi catatan tanda tangan (siapa, kapan, hash dokumen). Untuk memastikan salinan yang dipegang tidak berubah, file-nya harus dibuka di halaman Periksa. Browser tidak bisa membaca file di perangkat tanpa dipilih pengguna.
 - Setiap dokumen yang diarsipkan menambah satu kunci publik 412 KB di storage, jadi kapasitas Supabase gratis (1 GB) cukup untuk sekitar 2.400 dokumen.
 - Siapa pun bisa menambah entri ke arsip, karena situs tidak memakai login.

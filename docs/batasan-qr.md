@@ -10,17 +10,18 @@ Situs: https://segel-uov.vercel.app/
 
 ### 1.1 Menandatangani
 
-1. Pengguna mengisi **NIK** (16 digit) dan memilih dokumen (PDF, DOCX, atau berkas lain).
+1. Pengguna mengisi **nama** dan **NIK** (16 digit) lalu memilih dokumen (PDF, DOCX, atau berkas lain).
 2. Saat tombol **Segel dokumen** ditekan:
+   - NIK diubah menjadi **NIK tersamar** (posisi tetap `*PK* *C** ***Y ***S`, misalnya `*27* *5** ***2 ***1`) dan **bukti Argon2id** dengan salt acak. NIK lengkap lalu dibuang.
    - Web Worker membuat **pasangan kunci UOV baru** khusus untuk dokumen ini, yaitu kunci privat (sk) dan kunci publik (pk). Pembuatannya sekitar 0,2 detik.
    - Situs membuat **kunci acak k** (128 bit) dan **ID arsip** (128 bit).
-   - Untuk PDF dan DOCX, lembar atau blok tanda tangan disisipkan ke dokumen. Isinya NIK, waktu, sidik jari kunci, dan **QR yang bisa diklik**. QR ini berisi tautan `…/verifikasi/#a=<ID>&k=<k>`.
+   - Untuk PDF dan DOCX, lembar atau blok tanda tangan disisipkan ke dokumen. Isinya nama, NIK tersamar, waktu, sidik jari kunci, dan **QR yang bisa diklik**. QR ini berisi tautan `…/verifikasi/#a=<ID>&k=<k>`.
    - Situs menyusun **manifest**, yaitu pesan M yang ditandatangani:
      ```json
-     { "v": 2, "name": "e1:<nama file terenkripsi>", "size": …, "sha256": "<hash dokumen>",
-       "signer": "e1:<NIK terenkripsi>", "at": "<waktu>", "key": "<SHA-256 dari pk>" }
+     { "v": 3, "name": "e1:<nama file terenkripsi>", "size": …, "sha256": "<hash dokumen>",
+       "signer": "e1:<nama, NIK tersamar, bukti Argon2>", "at": "<waktu>", "key": "<SHA-256 dari pk>" }
      ```
-     NIK dan nama file dienkripsi dengan AES-GCM memakai k.
+     Identitas dan nama file dienkripsi dengan AES-GCM memakai k.
    - Manifest ditandatangani dengan UOV: t = Hash(M), lalu dicari σ dengan P(σ) = t.
    - **sk ditimpa nol.** sk tidak pernah ditampilkan, diunduh, atau dikirim ke mana pun.
 3. Bukti (manifest, σ, pk, dan k) ditempel di dalam PDF/DOCX. Pengguna mengunduh dokumen bertanda tangan.
@@ -33,11 +34,12 @@ Situs: https://segel-uov.vercel.app/
 | Kunci privat sk | tidak | tidak | **tidak pernah** |
 | Kunci publik pk (412 KB) | ya | tidak (hanya sidik jarinya, lewat manifest) | ya |
 | σ (96 byte) | ya | ya (DOCX, QR di layar) | ya |
-| NIK dan nama file | terenkripsi + k | terenkripsi + k | **hanya ciphertext** |
+| NIK lengkap | tidak | tidak | **tidak** |
+| Nama, NIK tersamar, bukti Argon2, nama file | terenkripsi + k | terenkripsi + k | **hanya ciphertext** |
 | k | ya | ya, di bagian `#` | **tidak** |
 | Isi dokumen | ya | tidak | **tidak** |
 
-Bagian `#…` di sebuah tautan tidak pernah dikirim browser ke server. Karena itu server tidak pernah memegang k, sehingga tidak bisa membuka NIK maupun nama file.
+Bagian `#…` di sebuah tautan tidak pernah dikirim browser ke server. Karena itu server tidak pernah memegang k, sehingga tidak bisa membuka identitas maupun nama file.
 
 ### 1.3 Memeriksa
 
@@ -45,13 +47,13 @@ Ada tiga jalan:
 
 | Jalan | Langkah pengguna | Yang dibuktikan |
 |---|---|---|
-| **Klik atau pindai QR** | tidak ada input | Kartu **SAH**: tanda tangan UOV atas manifest sah, ditandatangani NIK … pada waktu …. pk diambil dari arsip, lalu dicocokkan dengan sidik jari di manifest, sehingga arsip tidak bisa menukar kunci. |
+| **Klik atau pindai QR** | tidak ada input | Kartu **SAH**: tanda tangan UOV atas manifest sah, ditandatangani nama … pada waktu …. pk diambil dari arsip, lalu dicocokkan dengan sidik jari di manifest, sehingga arsip tidak bisa menukar kunci. |
 | **Pilih file di halaman Periksa** | pilih file | **Sah**, atau **Ditolak** karena terdapat perubahan. Hash file yang dipegang dicocokkan dengan hash di manifest, lalu P(σ) = t dicek. |
 | **Bagikan → Segel** (Android, Segel terpasang) | 2 ketukan, tanpa memilih file | Sama dengan pilih file. File berpindah di dalam HP dan tidak diunggah ke mana pun. |
 
 Contoh hasil saat dokumen diubah, misalnya di-highlight di editor PDF lalu disimpan:
 
-> Tanda tangan ini tidak sah karena terdapat perubahan pada dokumen setelah ditandatangani, sehingga penanda tangan (NIK …) tidak memiliki tanggung jawab apa pun atas dokumen ini.
+> Tanda tangan ini tidak sah karena terdapat perubahan pada dokumen setelah ditandatangani, sehingga penanda tangan (nama …) tidak memiliki tanggung jawab apa pun atas dokumen ini.
 
 ---
 
@@ -183,7 +185,7 @@ QR hanya bisa membawa **alamat**, bukan **file**. QR juga ikut tersalin ke dokum
 
 | Kebutuhan | Cara di Segel | Langkah pengguna |
 |---|---|---|
-| Lihat status tanda tangan | Klik atau pindai QR → kartu **SAH** dengan NIK dan waktu | 0 input |
+| Lihat status tanda tangan | Klik atau pindai QR → kartu **SAH** dengan nama dan waktu | 0 input |
 | Cek salinan yang dipegang (Android) | **Bagikan → Segel**, lewat Web Share Target. Segel perlu dipasang sekali lewat Chrome ⋮ → Pasang aplikasi; ini bukan dari Play Store | 2 ketukan |
 | Cek salinan yang dipegang (lainnya) | Pilih file di halaman Periksa | pilih file |
 
@@ -193,7 +195,7 @@ Menu Bagikan di Android hanya menampilkan aplikasi yang terpasang, jadi Segel ha
 
 ## 4. Ringkasan untuk presentasi
 
-- **Semua permintaan notulen terpenuhi**: kunci baru tiap dokumen, sk tidak diketahui siapa pun, NIK menggantikan nama, data tidak ter-record di server (NIK terenkripsi, sk dan dokumen tidak pernah dikirim), dukungan PDF, deteksi perubahan, kartu SAH dari QR, dan pesan "tidak sah karena terdapat perubahan".
+- **Semua permintaan notulen terpenuhi**: kunci baru tiap dokumen, sk tidak diketahui siapa pun, identitas memakai NIK (ditampilkan tersamar, dibuktikan dengan Argon2), data tidak ter-record di server (identitas terenkripsi, NIK lengkap, sk, dan dokumen tidak pernah dikirim), dukungan PDF, deteksi perubahan, kartu SAH dari QR, dan pesan "tidak sah karena terdapat perubahan".
 - **Dua hal tidak mungkin, dan penyebabnya bukan kekurangan implementasi:**
   1. pk UOV di dalam QR. Ini batas matematis: pk acak, minimal 43 KB, sedangkan QR sekitar 3 KB.
   2. QR membaca file lokal secara otomatis. Ini batas keamanan browser dan PDF viewer; sistem nasional seperti BSrE dan Kemenkeu juga memakai dua jalur.
@@ -201,7 +203,7 @@ Menu Bagikan di Android hanya menampilkan aplikasi yang terpasang, jadi Segel ha
 
 ### Batasan yang perlu disebut
 
-- Karena kunci baru untuk setiap dokumen, tidak ada yang mengikat kunci ke pemilik NIK. Segel membuktikan dokumen tidak berubah sejak ditandatangani dengan NIK yang tertulis. Segel tidak membuktikan bahwa yang menyegel memang pemilik NIK itu.
+- Karena kunci baru untuk setiap dokumen, tidak ada yang mengikat kunci ke pemilik NIK. Segel membuktikan dokumen tidak berubah sejak ditandatangani dengan nama dan NIK yang diisikan. Segel tidak membuktikan bahwa yang menyegel memang pemilik NIK itu.
 - Setiap dokumen yang diarsipkan menambah pk 412 KB di storage Supabase gratis (1 GB), sekitar 2.400 dokumen. Project Supabase gratis juga bisa di-pause kalau tidak aktif sekitar seminggu.
 
 ---

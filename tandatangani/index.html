@@ -32,6 +32,9 @@
       <div class="kerja-kiri">
         <h1>Segel dokumen Anda</h1>
 
+        <label class="garis-nama">Nama penanda tangan
+          <input type="text" id="nama" maxlength="60" placeholder="Nama lengkap" autocomplete="name" spellcheck="false">
+        </label>
         <label class="garis-nama">NIK penanda tangan
           <input type="text" id="nik" inputmode="numeric" maxlength="16" pattern="[0-9]{16}" placeholder="16 digit" autocomplete="off" spellcheck="false">
         </label>
@@ -66,8 +69,8 @@
   </section>
 
   <section class="wadah rincian-kerja" id="rincian">
-    <div><h4>Yang ditandatangani</h4><p>Sidik jari SHA-256 dokumen, NIK penanda tangan, dan waktunya.</p></div>
-    <div><h4>Yang dirahasiakan</h4><p>Kunci privat. Setiap dokumen mendapat pasangan kunci baru, dan kunci privatnya dihapus begitu σ jadi, tanpa pernah ditampilkan atau dikirim. NIK dan nama file disimpan terenkripsi; kuncinya hanya ada di QR dan di file.</p></div>
+    <div><h4>Yang ditandatangani</h4><p>Sidik jari SHA-256 dokumen, nama dan NIK tersamar penanda tangan, dan waktunya.</p></div>
+    <div><h4>Yang dirahasiakan</h4><p>Kunci privat. Setiap dokumen mendapat pasangan kunci baru, dan kunci privatnya dihapus begitu σ jadi, tanpa pernah ditampilkan atau dikirim. NIK lengkap tidak pernah disimpan: hanya 5 digitnya yang tampil, ditambah sidik jari Argon2 untuk membuktikannya bila ada sengketa. Identitas dan nama file disimpan terenkripsi; kuncinya hanya ada di QR dan di file.</p></div>
     <div><h4>Yang dibagikan</h4><p>Dokumen bertanda tangan. Untuk PDF dan DOCX, buktinya sudah ada di dalam file itu.</p></div>
   </section>
 
@@ -76,7 +79,7 @@
 <script type="module">
 import { pasangShell, ukuran, esc, unduh, ekstensi, qrPng } from '../js/shell.mjs';
 import { segelTitik } from '../js/titik.mjs';
-import { signFile, toToken, shortFp, sha256, unb64, kunciAcak, POLA_NIK } from '../js/protocol.mjs';
+import { signFile, toToken, shortFp, sha256, unb64, kunciAcak, POLA_NIK, identitasBaru } from '../js/protocol.mjs';
 import { tandatanganiDocx, apakahDocx } from '../js/docx.mjs';
 import { tandatanganiPdf, apakahPdf } from '../js/pdf.mjs';
 import { idBaru, simpan } from '../js/arsip.mjs';
@@ -88,7 +91,6 @@ segel.atur(null, 'redup');
 let dok = null, bukti = null, publicKey = null;
 const pesan = (t = '') => { $('pesan').textContent = t; };
 const jeda = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
-const nikRapi = n => n.replace(/(\d{4})(?=\d)/g, '$1 ');
 $('nik').oninput = () => { $('nik').value = $('nik').value.replace(/\D/g, '').slice(0, 16); };
 
 // Kunci baru untuk setiap dokumen, dibuat di worker supaya halaman tetap lancar.
@@ -126,24 +128,28 @@ panggung.addEventListener('drop', e => { e.preventDefault(); panggung.classList.
 async function segelkan() {
   const nik = $('nik').value;
   if (!dok) return pesan('Taruh dokumen dulu di blok ini.');
+  const nama = $('nama').value.trim();
+  if (!nama) { $('nama').focus(); return pesan('Isi nama penanda tangan.'); }
   if (!POLA_NIK.test(nik)) { $('nik').focus(); return pesan('NIK harus 16 digit angka.'); }
   pesan(''); segel.atur(null, 'proses'); $('utama').disabled = true; $('utama').textContent = 'Menyegel…';
   await jeda();
   let kunci = null;
   try {
     const mulai = performance.now();
+    // NIK lengkap hanya dipakai di sini: jadi NIK tersamar + bukti Argon2, lalu dibuang.
+    const penanda = await identitasBaru(nama, nik);
     kunci = await kunciBaru(); publicKey = kunci.publicKey;
     // k: kunci acak dokumen untuk NIK dan nama file. ID arsip dan k dibuat sebelum menandatangani,
     // supaya QR yang bisa diklik (tanpa σ) sudah ada di dalam berkas saat hash dihitung.
     const k = kunciAcak();
-    dok.hasil = null; dok.arsipId = null; dok.idQR = null; dok.k = k; dok.nik = nik;
+    dok.hasil = null; dok.arsipId = null; dok.idQR = null; dok.k = k; dok.penanda = penanda;
     if (dok.jenis && $('opsi-docx')?.checked) {
       const asal = new URL('../', location.href).href.replace(/\/$/, '');
       const idQR = dok.idQR = idBaru(), klik = tautanUntuk(null, idQR, k);
-      const r = dok.jenis === 'pdf' ? await tandatanganiPdf(dok.bytes, dok.name, nik, kunci, k, asal, { q: buatQR(klik), tautan: klik })
-        : await tandatanganiDocx(dok.bytes, dok.name, nik, kunci, k, asal, b => unb64(buatQR(tautanUntuk(b, idQR, k)).createDataURL(4, 4).split(',')[1]), klik);
+      const r = dok.jenis === 'pdf' ? await tandatanganiPdf(dok.bytes, dok.name, penanda, kunci, k, asal, { q: buatQR(klik), tautan: klik })
+        : await tandatanganiDocx(dok.bytes, dok.name, penanda, kunci, k, asal, b => unb64(buatQR(tautanUntuk(b, idQR, k)).createDataURL(4, 4).split(',')[1]), klik);
       bukti = r.bukti; dok.hasil = r.hasil;
-    } else bukti = await signFile(dok.bytes, dok.name, nik, kunci, k);
+    } else bukti = await signFile(dok.bytes, dok.name, penanda, kunci, k);
     kunci.secretKey.fill(0); kunci = null;
     dok.ms = Math.round(performance.now() - mulai);
     if (dok.idQR) await arsipkan(dok.idQR, true);
@@ -188,11 +194,11 @@ function tampilkan(ms) {
   $('lagi').onclick = () => { dok = null; $('dok').innerHTML = `<label class="dok-kosong" for="berkas"><b>Taruh dokumen di sini</b><span>atau <u>pilih file</u>. PDF, DOCX, gambar, apa saja, sampai 50 MB.</span></label>`; kembali(); };
   $('rincian').innerHTML = `
     <div><h4>Waktu</h4><p>${esc(new Date(m.at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }))}</p></div>
-    <div><h4>Penanda tangan</h4><p>NIK ${esc(nikRapi(dok.nik))}</p></div>
+    <div><h4>Penanda tangan</h4><p><span class="nomor-kartu">${esc(dok.penanda.nik.replace(/\*/g, '•'))}</span><br>${esc(dok.penanda.nama)}</p></div>
     <div><h4>${m.profil === 'docx-v1' ? 'Hash isi DOCX' : 'SHA-256 dokumen'}</h4><p class="mono">${m.sha256.slice(0, 24)}…</p></div>
     <div><h4>Kunci publik dokumen ini</h4><p class="mono">${shortFp(m.key)} …</p></div>
     ${dok.arsipId ? `<div><h4>ID arsip</h4><p class="mono">${dok.arsipId}</p></div>` : ''}
-    <p class="catatan-bagi">${dok.arsipId ? 'Bukti tersimpan di arsip: penerima cukup memindai atau mengeklik QR untuk melihat status tanda tangan. Arsip hanya menyimpan NIK dan nama file dalam bentuk terenkripsi; kuncinya hanya ada di QR dan di file. ' : ''}${m.profil ? `Kirim ${m.profil === 'pdf-v1' ? 'PDF' : 'DOCX'} bertanda tangan itu saja. Untuk memastikan isinya tidak berubah, penerima membuka file itu di halaman Periksa. Kalau isinya diubah lalu disimpan ulang, tanda tangannya tidak berlaku lagi.` : 'Kirim dokumen asli bersama paket tanda tangan (.json).'}</p>`;
+    <p class="catatan-bagi">${dok.arsipId ? 'Bukti tersimpan di arsip: penerima cukup memindai atau mengeklik QR untuk melihat status tanda tangan. Arsip hanya menyimpan identitas dan nama file dalam bentuk terenkripsi; kuncinya hanya ada di QR dan di file. ' : ''}${m.profil ? `Kirim ${m.profil === 'pdf-v1' ? 'PDF' : 'DOCX'} bertanda tangan itu saja. Untuk memastikan isinya tidak berubah, penerima membuka file itu di halaman Periksa. Kalau isinya diubah lalu disimpan ulang, tanda tangannya tidak berlaku lagi.` : 'Kirim dokumen asli bersama paket tanda tangan (.json).'}</p>`;
 }
 
 // Tautan verifikasi di fragmen URL (tidak dikirim ke server): ID arsip, kunci dokumen k, dan token σ.

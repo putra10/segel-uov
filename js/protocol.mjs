@@ -1,6 +1,7 @@
 // Format bukti Segel. Yang ditandatangani bukan file mentah, tetapi manifest kanonik
 // yang memuat SHA-256 file, sehingga nama penanda tangan, waktu, dan kunci ikut terikat.
 import * as uov from './uov.mjs';
+import { argon2id } from './argon2.mjs';
 
 export const ALGORITHM = 'Segel-UOV-Ip-GF16-SHA256-v1';
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -41,13 +42,35 @@ export async function buka(nilai, k) {
 }
 export const POLA_NIK = /^\d{16}$/;
 
+// Manifest v3: penanda tangan = nama + NIK tersamar + bukti NIK. NIK lengkap tidak pernah disimpan.
+// Posisi yang tampil tetap (*PK* *C** ***Y ***S): sama di semua dokumen, jadi mengumpulkan banyak
+// dokumen tidak membuka digit lain. Tanggal lahir, bulan, dan jenis kelamin tidak pernah tampil.
+const TAMPIL = [1, 2, 5, 11, 15]; // indeks 0: provinsi ke-2, kota ke-1, kecamatan ke-2, tahun ke-2, nomor urut ke-4
+export const samarkanNik = nik => [...nik].map((c, i) => TAMPIL.includes(i) ? c : '*').join('').replace(/(.{4})(?=.)/g, '$1 ');
+// Bukti NIK: Argon2id(NIK, salt acak per dokumen). Lambat (64 MB, 3 putaran) supaya menebak NIK mahal;
+// salt baru tiap dokumen supaya dua dokumen dari orang yang sama tidak bisa dihubungkan.
+const ARGON = { parallelism: 1, iterations: 3, memorySize: 65536, hashLength: 32, outputType: 'hex' }, KDF = 'argon2id-m64-t3';
+export async function identitasBaru(nama, nik) {
+  nama = String(nama).trim().replace(/\s+/g, ' ');
+  if (!nama || nama.length > 60) throw Error('Nama harus 1 sampai 60 karakter.');
+  if (!POLA_NIK.test(nik)) throw Error('NIK harus 16 digit angka.');
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  return { nama, nik: samarkanNik(nik), bukti: { kdf: KDF, salt: b64(salt), hash: await argon2id({ ...ARGON, password: nik, salt }) } };
+}
+// Untuk sengketa: apakah NIK ini yang dipakai saat menandatangani?
+export async function cocokNik(nik, id) {
+  if (!POLA_NIK.test(nik) || id?.bukti?.kdf !== KDF || samarkanNik(nik) !== id.nik) return false;
+  return await argon2id({ ...ARGON, password: nik, salt: unb64(id.bukti.salt) }) === id.bukti.hash;
+}
+export const labelPenanda = id => `${id.nama}, NIK ${id.nik}`; // koma, bukan ·: font standar PDF tidak memuat ·
+
 // Urutan kunci tetap: inilah byte yang ditandatangani dan diverifikasi.
 export function canonical(m) {
-  if (!m || (m.v !== 1 && m.v !== 2) || m.alg !== ALGORITHM) throw Error('Format bukti tidak dikenal');
+  if (!m || ![1, 2, 3].includes(m.v) || m.alg !== ALGORITHM) throw Error('Format bukti tidak dikenal');
   const terenkripsi = s => typeof s === 'string' && /^e1:[A-Za-z0-9_-]+$/.test(s);
   const ok = /^[a-f0-9]{64}$/.test(m.sha256) && /^[a-f0-9]{64}$/.test(m.key) && Number.isSafeInteger(m.size) && m.size >= 0
     && (m.v === 1 ? typeof m.name === 'string' && m.name.length <= 255 && typeof m.signer === 'string' && m.signer.length <= 120
-      : terenkripsi(m.name) && m.name.length <= 600 && terenkripsi(m.signer) && m.signer.length <= 120)
+      : terenkripsi(m.name) && m.name.length <= 600 && terenkripsi(m.signer) && m.signer.length <= (m.v === 3 ? 800 : 120))
     && typeof m.at === 'string' && Number.isFinite(Date.parse(m.at));
   if (!ok || (m.profil !== undefined && !['docx-v1', 'pdf-v1'].includes(m.profil))) throw Error('Isi manifest tidak valid');
   const isi = { v: m.v, alg: ALGORITHM, name: m.name, size: m.size, sha256: m.sha256, signer: m.signer, at: m.at, key: m.key };
@@ -61,16 +84,17 @@ export async function signManifest(manifest, keys) {
   return { manifest, publicKey: b64(keys.publicKey), signature: b64(signature) };
 }
 
-// Manifest v2: nama file dan NIK dienkripsi dengan k. Dipakai juga oleh docx.mjs dan pdf.mjs.
-export async function manifestBaru({ nama, nik, k, size, sha, waktu, publicKey, profil }) {
-  const m = { v: 2, alg: ALGORITHM, name: await tutup(nama, k), size, sha256: sha, signer: await tutup(nik, k), at: waktu.toISOString(), key: await fingerprint(publicKey) };
+// Manifest v3: nama file dan identitas penanda tangan (dari identitasBaru) dienkripsi dengan k.
+// Dipakai juga oleh docx.mjs dan pdf.mjs.
+export async function manifestBaru({ nama, penanda, k, size, sha, waktu, publicKey, profil }) {
+  const m = { v: 3, alg: ALGORITHM, name: await tutup(nama, k), size, sha256: sha, signer: await tutup(JSON.stringify(penanda), k), at: waktu.toISOString(), key: await fingerprint(publicKey) };
   if (profil) m.profil = profil;
   return m;
 }
 
-// k ikut di bukti (bukan di manifest) supaya pemegang file bisa membaca NIK tanpa QR.
-export async function signFile(fileBytes, fileName, nik, keys, k) {
-  const m = await manifestBaru({ nama: fileName, nik, k, size: fileBytes.length, sha: await sha256(fileBytes), waktu: new Date(), publicKey: keys.publicKey });
+// k ikut di bukti (bukan di manifest) supaya pemegang file bisa membaca identitas tanpa QR.
+export async function signFile(fileBytes, fileName, penanda, keys, k) {
+  const m = await manifestBaru({ nama: fileName, penanda, k, size: fileBytes.length, sha: await sha256(fileBytes), waktu: new Date(), publicKey: keys.publicKey });
   return { ...await signManifest(m, keys), k };
 }
 

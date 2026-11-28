@@ -1,7 +1,7 @@
 // node test-segel.mjs: cek mesin UOV nyata + format bukti.
 import assert from 'node:assert/strict';
 import * as uov from './js/uov.mjs';
-import { signFile, check, toToken, fromToken, unb64, kunciAcak, buka, tutup } from './js/protocol.mjs';
+import { signFile, check, toToken, fromToken, unb64, kunciAcak, buka, tutup, identitasBaru, cocokNik, samarkanNik } from './js/protocol.mjs';
 
 assert.equal(uov.PK_BYTES, 412160); assert.equal(uov.SIG_BYTES, 96);
 const keys = uov.generateKeyPair(), other = uov.generateKeyPair();
@@ -16,7 +16,7 @@ const bent = sig.slice(); bent[3] ^= 1;
 assert.equal(await uov.verify(msg, bent, keys.publicKey), false, 'σ diubah');
 
 const file = new TextEncoder().encode('SK Dekan No. 12/2026');
-const k0 = kunciAcak(), proof = await signFile(file, 'sk.pdf', '3201000000000001', keys, k0);
+const k0 = kunciAcak(), proof = await signFile(file, 'sk.pdf', await identitasBaru('Bob', '3201000000000001'), keys, k0);
 const pk = unb64(proof.publicKey);
 let r = await check({ ...proof, publicKey: pk, fileBytes: file });
 assert.deepEqual([r.signatureValid, r.fileMatches, r.trusted], [true, true, null]);
@@ -37,10 +37,21 @@ assert.deepEqual([r.signatureValid, r.fileMatches], [true, true], 'jalur QR');
 console.log(`ok: UOV-Ip sign/verify, bukti, token QR (${toToken(proof).length} karakter)`);
 
 // Manifest v2: NIK dan nama file terenkripsi; kuncinya k hanya di QR dan di bukti dalam file.
-const kk = kunciAcak(), p2 = await signFile(file, 'sk rahasia.pdf', '3201234567890001', keys, kk);
-assert.equal(p2.manifest.v, 2);
-assert.ok(p2.manifest.signer.startsWith('e1:') && !JSON.stringify(p2.manifest).includes('3201234567890001'), 'NIK tidak tampil di manifest');
-assert.equal(await buka(p2.manifest.signer, kk), '3201234567890001');
+// Manifest v3: nama + NIK tersamar + bukti Argon2, terenkripsi; NIK lengkap tidak tersimpan di mana pun.
+assert.equal(samarkanNik('3271150395120001'), '*27* *5** ***2 ***1');
+const id2 = await identitasBaru('  Putra   Rafy ', '3271150395120001');
+assert.equal(id2.nama, 'Putra Rafy');
+const kk = kunciAcak(), p2 = await signFile(file, 'sk rahasia.pdf', id2, keys, kk);
+assert.equal(p2.manifest.v, 3);
+assert.ok(p2.manifest.signer.startsWith('e1:'));
+const isi2 = await buka(p2.manifest.signer, kk);
+assert.ok(!isi2.includes('3271150395120001') && !JSON.stringify(p2).includes('3271150395120001'), 'NIK lengkap tidak tersimpan');
+assert.deepEqual(JSON.parse(isi2), id2);
+assert.equal(await cocokNik('3271150395120001', id2), true, 'NIK benar cocok');
+assert.equal(await cocokNik('3271150395120002', id2), false, 'NIK lain tidak cocok');
+assert.equal(await cocokNik('3271150395120001', { ...id2, bukti: { ...id2.bukti, salt: (await identitasBaru('x', '3271150395120001')).bukti.salt } }), false, 'salt lain');
+assert.notEqual((await identitasBaru('Putra Rafy', '3271150395120001')).bukti.hash, id2.bukti.hash, 'salt baru tiap dokumen');
+await assert.rejects(identitasBaru('', '3271150395120001'));
 assert.equal(await buka(p2.manifest.name, kk), 'sk rahasia.pdf');
 assert.equal(await buka(p2.manifest.signer, kunciAcak()), null, 'kunci lain tidak bisa membuka NIK');
 r = await check({ ...p2, publicKey: pk, fileBytes: file });
@@ -49,7 +60,14 @@ r = await check({ ...p2, manifest: { ...p2.manifest, signer: p2.manifest.signer.
 assert.equal(r.signatureValid, false, 'ciphertext NIK diubah ditolak');
 r = await check({ ...fromToken(toToken(p2)), publicKey: pk, fileBytes: file });
 assert.equal(r.signatureValid, true, 'token QR manifest v2');
-console.log('ok: manifest v2, NIK dan nama file terenkripsi');
+console.log('ok: manifest v3, nama + NIK tersamar + bukti Argon2, terenkripsi');
+
+// Dokumen v2 (NIK polos terenkripsi) tetap sah.
+const { signManifest: sm2, manifestBaru: mb, sha256: h2 } = await import('./js/protocol.mjs');
+const mv2 = await mb({ nama: 'lama2.pdf', penanda: 'x', k: kk, size: file.length, sha: await h2(file), waktu: new Date(), publicKey: keys.publicKey });
+mv2.v = 2; mv2.signer = await tutup('3201234567890001', kk);
+r = await check({ ...await sm2(mv2, keys), publicKey: pk, fileBytes: file });
+assert.equal(r.signatureValid, true, 'manifest v2 lama');
 
 // Dokumen lama (manifest v1, nama polos) tetap bisa diperiksa.
 const { signManifest, sha256, fingerprint, ALGORITHM } = await import('./js/protocol.mjs');

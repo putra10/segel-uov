@@ -5,7 +5,7 @@
 // pembaruan itu sebagai objek biasa, jadi berkas tetap terbuka normal. Menyunting PDF lalu
 // menyimpannya (menulis ulang atau menambah pembaruan) membuat verifikasi gagal.
 // Butuh PDFLib global (pdf-lib dari cdnjs).
-import { sha256, fingerprint, shortFp, signManifest, manifestBaru, b64, unb64 } from './protocol.mjs';
+import { sha256, fingerprint, shortFp, signManifest, manifestBaru, labelPenanda, b64, unb64 } from './protocol.mjs';
 
 const PENANDA = '\n%SEGEL-BUKTI-v1\n';
 const latin1 = new TextDecoder('latin1'), enc = new TextEncoder();
@@ -31,7 +31,7 @@ async function tambahLembar(bytes, penanda, waktu, fp, asalSitus, qr) {
   hal.drawRectangle({ x, y: y + 22, width: width - 2 * x, height: 1.2, color: merah });
   tulis('Ditandatangani secara digital dengan Segel (UOV)', tebal, 15, merah);
   y -= 6;
-  tulis(`Penanda tangan: NIK ${penanda}`);
+  tulis(`Penanda tangan: ${labelPenanda(penanda)}`);
   tulis(`Waktu: ${waktu.toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })}`);
   tulis(`Sidik jari kunci: ${shortFp(fp)} ...`);
   y -= 8;
@@ -60,12 +60,12 @@ function trailer(dasar) {
   return { prev: +sx[1], size: +size[1], root: root[1] };
 }
 
-// penanda: NIK. k: kunci acak dokumen untuk mengenkripsi NIK dan nama file di manifest.
+// penanda: hasil identitasBaru (nama, NIK tersamar, bukti NIK). k: kunci acak dokumen untuk mengenkripsi identitas dan nama file di manifest.
 export async function tandatanganiPdf(bytes, nama, penanda, kunci, k, asalSitus, qr = null) {
   if (latin1.decode(bytes).includes(PENANDA.trim())) throw Error('PDF ini sudah disegel. Segel berkas aslinya, bukan hasilnya.');
   const fp = await fingerprint(kunci.publicKey), waktu = new Date();
   const dasar = await tambahLembar(bytes, penanda, waktu, fp, asalSitus, qr);
-  const manifest = await manifestBaru({ nama, nik: penanda, k, size: dasar.length, sha: await sha256(dasar), waktu, publicKey: kunci.publicKey, profil: 'pdf-v1' });
+  const manifest = await manifestBaru({ nama, penanda, k, size: dasar.length, sha: await sha256(dasar), waktu, publicKey: kunci.publicKey, profil: 'pdf-v1' });
   const bukti = { ...await signManifest(manifest, kunci), k };
 
   const { prev, size, root } = trailer(dasar);

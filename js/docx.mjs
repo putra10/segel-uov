@@ -5,7 +5,7 @@
 // diurutkan menurut nama. Jadi DOCX bisa dibuka dan diperiksa tanpa file lain, dan menyunting
 // isinya di Word membuat verifikasi gagal.
 // Butuh JSZip global (dimuat dari cdnjs di halaman).
-import { sha256, fingerprint, shortFp, signManifest, manifestBaru, b64, unb64 } from './protocol.mjs';
+import { sha256, fingerprint, shortFp, signManifest, manifestBaru, labelPenanda, b64, unb64 } from './protocol.mjs';
 
 export const BAGIAN_BUKTI = 'customXml/segel-bukti.xml';
 // Gambar QR memuat σ, jadi baru bisa dibuat setelah menandatangani. Berkas gambarnya dikecualikan
@@ -45,7 +45,7 @@ function paragrafQR(klik) {
 
 // buatQR(bukti) -> Uint8Array GIF. Jika tidak diberikan, DOCX disegel tanpa QR.
 // tautanKlik: tautan saat QR diklik di Word. Ikut di-hash, jadi tidak boleh bergantung pada σ.
-// penanda: NIK. k: kunci acak dokumen untuk mengenkripsi NIK dan nama file di manifest.
+// penanda: hasil identitasBaru (nama, NIK tersamar, bukti NIK). k: kunci acak dokumen untuk mengenkripsi identitas dan nama file di manifest.
 export async function tandatanganiDocx(bytes, nama, penanda, kunci, k, asalSitus, buatQR = null, tautanKlik = null) {
   const zip = await JSZip.loadAsync(bytes);
   const dok = zip.file('word/document.xml');
@@ -54,7 +54,7 @@ export async function tandatanganiDocx(bytes, nama, penanda, kunci, k, asalSitus
 
   const fp = await fingerprint(kunci.publicKey), waktu = new Date();
   const blok = paragraf('Ditandatangani secara digital dengan Segel (UOV)', { tebal: true, warna: '8F2A24', ukuran: 20, garis: true })
-    + paragraf(`Penanda tangan: NIK ${penanda}`)
+    + paragraf(`Penanda tangan: ${labelPenanda(penanda)}`)
     + paragraf(`Waktu: ${waktu.toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })}`)
     + paragraf(`Sidik jari kunci: ${shortFp(fp)} …`)
     + paragraf(`Periksa keasliannya dengan ${buatQR ? 'memindai QR ini atau ' : ''}membuka berkas ini di ${asalSitus}/verifikasi/. Mengubah isi dokumen membuat tanda tangan ini tidak berlaku.`, { warna: '8A7A75', ukuran: 16 })
@@ -79,7 +79,7 @@ export async function tandatanganiDocx(bytes, nama, penanda, kunci, k, asalSitus
     if (isi2 && !/Extension="gif"/i.test(isi2)) zip.file('[Content_Types].xml', isi2.replace(/(<Types[^>]*>)/, '$1<Default Extension="gif" ContentType="image/gif"/>'));
   }
 
-  const manifest = await manifestBaru({ nama, nik: penanda, k, size: 0, sha: await hashIsi(zip), waktu, publicKey: kunci.publicKey, profil: 'docx-v1' });
+  const manifest = await manifestBaru({ nama, penanda, k, size: 0, sha: await hashIsi(zip), waktu, publicKey: kunci.publicKey, profil: 'docx-v1' });
   const bukti = { ...await signManifest(manifest, kunci), k };
   if (buatQR) zip.file(GAMBAR_QR, buatQR(bukti));
   zip.file(BAGIAN_BUKTI, `<?xml version="1.0" encoding="UTF-8"?>\n<segel xmlns="urn:segel:bukti:v1">${b64(enc.encode(JSON.stringify(bukti)))}</segel>`);
