@@ -314,7 +314,8 @@ p, li, dd { text-wrap: pretty; }
 .kartu-qr { margin-bottom: 20px; }
 .kartu-qr .dok-kartu { grid-template-columns: 40px minmax(0, 1fr); }
 .kartu-qr .qr-oleh { display: block; margin-top: 2px; font-size: 14px; color: var(--redup); }
-.kartu-qr .kunci-status { margin: 12px 0 0; }
+.kartu-qr .kunci-status { margin: 12px 0 0; align-items: flex-start; }
+.kartu-qr .kunci-status .titik { flex: none; margin-top: calc(.8em - 4px); } /* tengah baris pertama (line-height 1.6), bukan tengah paragraf */
 .kunci-status.belum .titik { background: var(--samar); }
 .kunci-status.tolak { color: var(--aksen); } .kunci-status.tolak .titik { background: var(--aksen); }
 /* Mode QR: setelah memindai, semua yang perlu dilihat muat di satu layar ponsel.

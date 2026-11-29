@@ -37,7 +37,7 @@
             <span class="ikon" id="qr-ikon"></span>
             <div><b id="qr-nama"></b><span class="qr-oleh" id="qr-oleh"></span><span class="mono" id="qr-meta"></span></div>
           </div>
-          <p class="kunci-status" id="qr-status"><i class="titik" aria-hidden="true"></i><span id="qr-status-teks"></span></p>
+          <p class="kunci-status" id="qr-status" hidden><i class="titik" aria-hidden="true"></i><span id="qr-status-teks"></span></p>
         </div>
 
         <div id="dok">
@@ -258,7 +258,7 @@ $('tautan').oninput = async () => {
 // Tanda tangan diperiksa terhadap manifest saja; isi dokumen baru bisa dipastikan setelah salinannya ditaruh.
 let buktiKartu = null;
 async function kartuQR() {
-  const m = bukti.manifest, b = bukti, k = pk;
+  const m = bukti.manifest, b = bukti;
   buktiKartu = b;
   const tanggal = waktuLokal(m.at);
   const id = await identitas(b);
@@ -267,14 +267,8 @@ async function kartuQR() {
   $('qr-nama').textContent = id.nama;
   $('qr-oleh').textContent = `Ditandatangani ${id.siapa}, ${tanggal}`;
   $('qr-meta').textContent = `${ukuran(m.size)} · UOV`;
-  const status = (kelas, teks) => { $('qr-status').className = 'kunci-status ' + kelas; $('qr-status-teks').textContent = teks; };
-  status('belum', k ? 'Memeriksa tanda tangan…' : 'Kunci publik belum dimuat, jadi tanda tangan belum bisa diperiksa');
   $('kartu-qr').hidden = false;
-  if (!k) return;
-  const r = await check({ manifest: m, signature: b.signature, publicKey: k });
-  if (bukti !== b) return; // bukti sudah diganti sementara pemeriksaan berjalan
-  if (r.signatureValid) nyalakan('sah'), status('', 'SAH · tanda tangan UOV cocok dengan catatan ini. Buka file Anda untuk memastikan isinya tidak berubah.');
-  else nyalakan('tolak'), status('tolak', 'Tanda tangan tidak cocok dengan data dokumen ini');
+  // Hasil (sah/ditolak) tidak ditulis di sini: baru diisi periksa() setelah file dokumennya diperiksa.
 }
 
 $('berkas-kunci').onchange = async e => {
@@ -304,7 +298,8 @@ async function periksa() {
   $('lagi').hidden = !dok && !bukti;
   $('u-qr').hidden = !bukti;
   $('label-kunci').hidden = !bukti || !!pk;
-  const tunggu = t => { nyalakan(); segel.atur(null, 'redup'); $('kartu').hidden = true; awalRincian(); pesan(t); };
+  const tunggu = t => { nyalakan(); segel.atur(null, 'redup'); $('kartu').hidden = true; $('qr-status').hidden = true; awalRincian(); pesan(t); };
+  const statusQR = (kelas, teks) => { $('qr-status').className = 'kunci-status ' + kelas; $('qr-status-teks').textContent = teks; $('qr-status').hidden = false; };
   if (!bukti) { if (dok) $('laci').open = true; return tunggu(dok ? 'Berkas ini tidak membawa bukti Segel. Impor paket tanda tangannya di Opsi lanjutan, atau tempel tautan dari QR.' : ''); }
   if (!dok) return tunggu(arsip ? 'Untuk memastikan dokumen yang Anda pegang tidak berubah, taruh file-nya di sini.' : 'Bukti siap. Sekarang taruh dokumen yang ingin diperiksa.');
   if (!pk) { $('laci').open = true; return tunggu('Tautan QR tidak memuat kunci publik. Muat kunci publik penanda tangan di Opsi lanjutan.'); }
@@ -321,12 +316,12 @@ async function periksa() {
   const waktuTtd = new Date(m.at), waktuCek = new Date();
   const gagal = r.signatureValid === false || r.fileMatches === false;
   if (gagal) {
-    segel.atur(sig, 'retak'); nyalakan('tolak'); kartu('tolak', 'Ditolak', 'segel retak');
+    segel.atur(sig, 'retak'); nyalakan('tolak'); kartu('tolak', 'Ditolak', 'segel retak'); statusQR('tolak', 'Ditolak · segel retak');
     pesan(r.keyMatches === false ? 'Kunci publik ini bukan kunci yang dipakai saat menandatangani.'
       : r.signatureValid === false ? 'Tanda tangan tidak cocok dengan isinya. Bukti ini palsu atau sudah diubah.'
       : `Tanda tangan ini tidak sah karena terdapat perubahan pada dokumen setelah ditandatangani, sehingga penanda tangan (${id.siapa}) tidak memiliki tanggung jawab apa pun atas dokumen ini.`);
   } else {
-    segel.atur(sig, 'utuh'); nyalakan('sah'); kartu('sah', 'Sah', 'dokumen utuh');
+    segel.atur(sig, 'utuh'); nyalakan('sah'); kartu('sah', 'Sah', 'dokumen utuh'); statusQR('', 'Sah · dokumen utuh');
     pesan(`Ditandatangani ${id.siapa}. Tidak ada perubahan pada dokumen sejak ${waktuLokal(waktuTtd)} sampai diperiksa pada ${waktuLokal(waktuCek)}.`);
   }
   if (matchMedia('(max-width: 920px)').matches) {
